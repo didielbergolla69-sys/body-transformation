@@ -1,1 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b0f14">
+<title>Body Transformation</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b0f14;--panel:#141b23;--panel2:#1c2631;--line:#293644;--text:#f3f6f9;--muted:#9eacba;--accent:#a8d96c;--accent2:#d2f39c;--danger:#ff8c8c}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b0f14,#101720 55%,#0b0f14);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 14px;max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:13px;letter-spacing:2.4px;font-weight:900}.brand span{color:var(--accent)}
+main{max-width:900px;margin:auto;padding:0 16px 100px}
+.hero{padding:22px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(circle at 90% 0%,#2a3b2b 0,transparent 40%),linear-gradient(135deg,#19232d,#10161d);margin-bottom:16px}
+.eyebrow{color:var(--accent);font-size:11px;letter-spacing:1.8px;font-weight:800}.hero h1{font-size:32px;line-height:1.05;margin:9px 0}.muted{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}.stat{background:#0c1219a8;border:1px solid #33414c;border-radius:14px;padding:12px}.stat b{font-size:21px;display:block}.stat small{color:var(--muted)}
+nav{display:flex;gap:8px;overflow:auto;padding:4px 0 14px;position:sticky;top:0;background:#0b0f14ed;z-index:5}
+nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:10px 14px;border-radius:99px;font-weight:700}
+nav button.active{background:var(--accent);color:#10150b;border-color:var(--accent)}
+section.view{display:none}section.view.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:10px 0}
+h2{font-size:21px;margin:4px 0 12px}h3{font-size:16px;margin:0 0 7px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.tag{font-size:11px;color:var(--accent);border:1px solid #50633d;padding:5px 8px;border-radius:99px}
+button,.btn{cursor:pointer;border:0;border-radius:12px;background:var(--accent);color:#11170b;padding:12px 15px;font-weight:800}
+button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.print-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+@media print{
+ body{background:#fff!important;color:#111!important}
+ header,nav,.hero,#home,#history,#progress,#workoutChoices,.print-actions,footer{display:none!important}
+ main{padding:0!important;max-width:none!important}
+ #training{display:block!important}
+ #workoutPanel{display:block!important;background:#fff!important;color:#111!important;border:0!important;padding:0!important;margin:0!important}
+ #workoutPanel .muted{color:#444!important}
+ #workoutPanel .exercise{break-inside:avoid;border-color:#ccc!important}
+ #workoutPanel .tag{color:#111!important;border-color:#999!important}
+ #workoutPanel input,#workoutPanel select{display:none!important}
+ #workoutPanel label{display:none!important}
+ #workoutPanel .fields{display:none!important}
+ #workoutPanel .row{display:flex!important}
+ #workoutPanel  #training>p,#training>.row{display:none!important}
+ .print-only{display:block!important;color:#111!important;font-size:12px;padding:8px 0}
+ .print-heading{display:block!important;font-size:14px;margin-bottom:10px}
+}
+.print-only,.print-heading{display:none}textarea{min-height:90px}
+button.ghost{background:transparent;color:var(--accent);padding:8px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;text-align:left;color:var(--text);min-height:90px}
+.day small{display:block;color:var(--muted);margin-top:5px}.day.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.exercise{padding:14px 0;border-top:1px solid var(--line)}.exercise:first-child{border-top:0}
+input,select,textarea{width:100%;background:#0c1219;border:1px solid #354453;border-radius:10px;padding:11px;color:var(--text);font:inherit}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.note{background:#1c2a20;border:1px solid #415a35;padding:12px;border-radius:12px;color:#d8e9c8;font-size:13px}
+.progressbar{height:8px;border-radius:10px;background:#29333d;overflow:hidden}.progressbar span{display:block;height:100%;background:var(--accent);width:0}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;border-bottom:1px solid var(--line);padding:9px 5px}th{color:var(--muted)}
+.photo{width:100%;max-height:240px;object-fit:contain;background:#080c10;border-radius:12px;margin-top:8px}
+footer{text-align:center;color:#758391;font-size:11px;padding:24px 8px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,1fr)}.hero h1{font-size:42px}}
+</style>
+</head>
+<body>
+<header><div class="brand">BODY <span>TRANSFORMATION</span></div><div class="tag">MI PROGRAMA</div></header>
+<main>
+<div class="hero">
+ <div class="eyebrow">TU PROCESO · TU PROGRESO</div>
+ <h1>Construye tu<br>mejor versión.</h1>
+ <div class="muted">Entrenamiento, cargas y evolución corporal en un solo lugar.</div>
+ <div class="stats">
+  <div class="stat"><b id="doneCount">0</b><small>Sesiones guardadas</small></div>
+  <div class="stat"><b id="exerciseCount">0</b><small>Ejercicios registrados</small></div>
+  <div class="stat"><b id="daysToCheck">60</b><small>Días para evaluación*</small></div>
+ </div>
+</div>
+<nav>
+ <button class="active" data-tab="home">Inicio</button><button data-tab="training">Entrenamiento</button><button data-tab="history">Historial</button><button data-tab="progress">Progreso</button>
+</nav>
 
+<section id="home" class="view active">
+ <div class="card">
+  <div class="row"><h2>Tu siguiente sesión</h2><span class="tag">PROGRAMA</span></div>
+  <p class="muted">Selecciona el entrenamiento que corresponda a tu calendario. Esta primera versión incluye una sesión de muestra basada en el bloque Foundation del PDF.</p>
+  <button onclick="showTab('training')">Abrir entrenamiento <span>→</span></button>
+ </div>
+ <div class="card">
+  <h3>Cómo funciona el registro inteligente</h3>
+  <p class="muted">Guarda peso, repeticiones y esfuerzo percibido. La sugerencia se calcula con tus resultados anteriores y no aumenta la carga si la técnica o el rango de movimiento se deterioran.</p>
+  <div class="note">Regla de referencia de The Muscle Ladder: cuando sientas que puedes hacer con seguridad 2–3 repeticiones adicionales en la última serie, puedes probar un pequeño aumento en la siguiente sesión. Si la técnica empeora, vuelve a la carga anterior.</div>
+ </div>
+ <div class="card">
+  <h3>Evaluación corporal</h3><p class="muted" id="nextAssessment">Registra tu primera evaluación para iniciar el seguimiento de 60 días.</p>
+  <button class="secondary" onclick="showTab('progress')">Registrar medidas</button>
+ </div>
+</section>
+
+<section id="training" class="view">
+ <div class="row"><h2>Entrenamientos</h2><span class="tag">MUESTRA INICIAL</span></div>
+ <p class="muted">Prepara aquí la rutina que te toca y guárdala o imprímela antes de ir al gimnasio. No necesitas usar el teléfono durante el entrenamiento.</p>
+ <div class="grid" id="workoutChoices"></div>
+ <div class="card" id="workoutPanel">
+  <h2 id="workoutTitle">Upper · Strength Focus</h2>
+  <div class="muted" id="workoutSubtitle">Foundation Block · Week 1</div>
+  <div class="print-heading"><b>BODY TRANSFORMATION</b> · Fecha: ____________</div><div class="print-actions"><button class="secondary" onclick="printRoutine()">🖨 Imprimir / guardar PDF</button><button class="secondary" onclick="copyRoutine()">📋 Copiar rutina como texto</button></div><div id="exerciseList"></div>
+  <p class="muted" style="font-size:12px">Cuando termines de entrenar y tengas el teléfono disponible, vuelve aquí para registrar las cargas utilizadas.</p>
+  <button onclick="finishWorkout()">Guardar resultados del entrenamiento</button>
+ </div>
+</section>
+
+<section id="history" class="view">
+ <h2>Historial de entrenamiento</h2>
+ <div id="historyContent" class="card"><p class="muted">Todavía no hay sesiones guardadas.</p></div>
+</section>
+
+<section id="progress" class="view">
+ <h2>Mi progreso físico</h2>
+ <div class="card">
+  <h3>Nueva evaluación corporal</h3>
+  <p class="muted">Puedes registrar medidas, peso y fotografías. La app te recordará revisar tu progreso cada 60 días.</p>
+  <div class="fields">
+   <div><label>Fecha</label><input id="measureDate" type="date"></div>
+   <div><label>Peso corporal (kg)</label><input id="bodyWeight" type="number" step=".1" placeholder="Ej. 78.5"></div>
+   <div><label>Pecho (cm)</label><input id="chest" type="number" step=".1"></div>
+   <div><label>Cintura (cm)</label><input id="waist" type="number" step=".1"></div>
+   <div><label>Cadera (cm)</label><input id="hips" type="number" step=".1"></div>
+   <div><label>Brazo (cm)</label><input id="arm" type="number" step=".1"></div>
+   <div><label>Pierna (cm)</label><input id="thigh" type="number" step=".1"></div>
+   <div><label>Notas</label><input id="measureNotes" placeholder="Cómo te sientes..."></div>
+  </div>
+  <label>Fotografía de progreso (opcional)</label><input id="progressPhoto" type="file" accept="image/*">
+  <button style="margin-top:12px" onclick="saveMeasurement()">Guardar evaluación</button>
+ </div>
+ <div class="card"><h3>Copia de seguridad</h3><p class="muted">Tus datos viven solo en este dispositivo. Copia el texto y guárdalo (notas, correo). Para restaurar, pégalo abajo.</p><div class="print-actions"><button class="secondary" onclick="copyBackup()">Copiar copia de seguridad</button></div><textarea id="backupText" placeholder="Pega aquí una copia para restaurar"></textarea><button class="secondary" style="margin-top:8px" onclick="restoreBackup()">Restaurar</button></div>
+ <div class="card"><h3>Evaluaciones anteriores</h3><div id="measureHistory" class="muted">Todavía no hay evaluaciones.</div></div>
+</section>
+<footer>*El recordatorio de 60 días es configurable. Guarda tus datos en este dispositivo; exporta una copia periódicamente. No sustituye la orientación de un profesional.</footer>
+</main>
+<script>
+const workouts = [
+ {id:"upper",title:"Upper · Strength Focus",subtitle:"Foundation Block · Week 1 · tabla del programa",exercises:[
+  ["45° Incline Barbell Press",2,"6–8","3–5 min","2–3"],
+  ["Cable Crossover Ladder",2,"8–10","1–2 min","1–2"],
+  ["Wide-Grip Pull-Up",2,"8–10","2–3 min","1–2"],
+  ["High-Cable Lateral Raise",2,"8–10","1–2 min","1–2"],
+  ["Pendlay Deficit Row",2,"6–8","2–3 min","1–2"],
+  ["Overhead Cable Triceps Extension (Bar)",2,"8–10","1–2 min","1"],
+  ["Bayesian Cable Curl",2,"8–10","1–2 min","1"]
+ ]},
+ {id:"lower",title:"Lower · Strength Focus",subtitle:"Foundation Block · Week 1 · tabla del programa",exercises:[
+  ["Lying Leg Curl",2,"8–10","1–2 min","2"],
+  ["Smith Machine Squat",2,"6–8","3–5 min","2–4"],
+  ["Barbell RDL",2,"6–8","2–3 min","2–4"],
+  ["Leg Extension",2,"8–10","1–2 min","1–2"],
+  ["Standing Calf Raise",2,"6–8","1–2 min","1–2"],
+  ["Cable Crunch",2,"8–10","1–2 min","1"]
+ ]}
+];
+let current="upper";
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let state;try{state=JSON.parse(localStorage.getItem("bt_app_v1"))||{}}catch(e){state={}}state.sessions=state.sessions||[];state.measurements=state.measurements||[];
+let draft={};try{draft=JSON.parse(localStorage.getItem("bt_draft")||"{}")}catch(e){}
+const $=id=>document.getElementById(id);
+function persist(){try{localStorage.setItem("bt_app_v1",JSON.stringify(state));renderAll();return true}catch(e){alert("No hay espacio suficiente para guardar. Copia una copia de seguridad y libera espacio.");return false}}
+function showTab(tab){document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("active",s.id===tab));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="training")renderWorkout();if(tab==="history")renderHistory();if(tab==="progress")renderMeasurements();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+function renderChoices(){$("workoutChoices").innerHTML=workouts.map(w=>`<button class="day ${w.id===current?'selected':''}" onclick="current='${w.id}';renderWorkout();renderChoices()"><b>${w.title}</b><small>${w.exercises.length} ejercicios · Foundation W1</small></button>`).join("")}
+function renderWorkout(){let w=workouts.find(x=>x.id===current);$("workoutTitle").textContent=w.title;$("workoutSubtitle").textContent=w.subtitle;$("exerciseList").innerHTML=w.exercises.map((e,i)=>{let key=w.id+"|"+e[0];let last=[...state.sessions].reverse().flatMap(s=>s.entries).find(x=>x.key===key);let sug=last?`Última vez: ${esc(last.weight||"—")} kg · ${esc(last.reps||"—")} reps · RPE ${esc(last.rpe||"—")}<br>${recommend(last)}`:"Sin registro previo";return `<div class="exercise"><div class="row"><h3>${i+1}. ${e[0]}</h3><span class="tag">${e[1]} series</span></div><div class="muted">Objetivo ${e[2]} reps · descanso ${e[3]} · calentamiento ${e[4]} sets</div><p class="muted" style="font-size:12px">${sug}</p><div class="print-only">Peso usado: __________ kg &nbsp;&nbsp; Repeticiones: __________ &nbsp;&nbsp; Hecho: □</div><div class="fields"><div><label>Peso usado (kg)</label><input type="number" step=".5" min="0" id="weight_${i}" placeholder="kg"></div><div><label>Reps última serie</label><input type="number" min="0" id="reps_${i}" placeholder="reps"></div><div><label>RPE (1–10)</label><input type="number" min="1" max="10" id="rpe_${i}" placeholder="1–10"></div><div><label>Técnica y rango completos</label><select id="form_${i}"><option value="yes">Sí</option><option value="no">No / tuve que compensar</option></select></div></div></div>`}).join("");let d=draft[current]||{};Object.keys(d).forEach(k=>{let el=$(k);if(el)el.value=d[k]});renderChoices()}
+function finishWorkout(){let w=workouts.find(x=>x.id===current);let entries=w.exercises.map((e,i)=>({key:w.id+"|"+e[0],name:e[0],weight:$("weight_"+i).value,reps:$("reps_"+i).value,rpe:$("rpe_"+i).value,form:$("form_"+i).value,repRange:e[2]})).filter(x=>x.weight||x.reps);if(!entries.length){alert("Registra al menos un ejercicio antes de guardar.");return}state.sessions.push({date:new Date().toISOString(),workout:w.title,entries});if(!persist()){state.sessions.pop();return}delete draft[current];try{localStorage.setItem("bt_draft",JSON.stringify(draft))}catch(_){}alert("Sesión guardada en este dispositivo.");showTab("history")}
+function recommend(e){if(!e.weight||!e.reps)return "Registra peso y repeticiones para obtener una sugerencia.";if(e.form!=="yes")return "Mantén o reduce la carga hasta recuperar técnica y rango completos.";if(!e.rpe)return "Añade el RPE para recibir una sugerencia más precisa.";let [lo,hi]=e.repRange.split("–").map(Number),reps=+e.reps,rpe=+e.rpe;if(reps>=hi&&rpe<=8)return "Podrías probar un incremento pequeño la próxima sesión y volver al límite bajo del rango.";if(rpe<=7&&reps>=lo)return "Si mantienes técnica y rango completos, intenta sumar 1 repetición en la próxima sesión antes de subir la carga.";return "Mantén la carga y trabaja para mejorar repeticiones con buena técnica. No fuerces el aumento."}
+function renderHistory(){let all=state.sessions.slice().reverse();$("historyContent").innerHTML=all.length?all.map(s=>`<div class="exercise"><b>${esc(s.workout)}</b><div class="muted">${new Date(s.date).toLocaleString()}</div>${s.entries.map(e=>`<p style="margin:7px 0">${esc(e.name)}: ${esc(e.weight||"—")} kg × ${esc(e.reps||"—")} reps <br><span class="muted">${recommend(e)}</span></p>`).join("")}</div>`).join(""):'<p class="muted">Todavía no hay sesiones guardadas.</p>'}
+function compressPhoto(file){return new Promise((res,rej)=>{let url=URL.createObjectURL(file),img=new Image();img.onload=()=>{let k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.7))};img.onerror=()=>rej(new Error("img"));img.src=url})}
+async function saveMeasurement(){let ids=["bodyWeight","chest","waist","hips","arm","thigh"],file=$("progressPhoto").files[0];if(!ids.some(k=>$(k).value)&&!file){alert("Introduce al menos una medida o una foto.");return}let m={date:$("measureDate").value||new Date().toISOString().slice(0,10),weight:$("bodyWeight").value,chest:$("chest").value,waist:$("waist").value,hips:$("hips").value,arm:$("arm").value,thigh:$("thigh").value,notes:$("measureNotes").value};if(file){try{m.photo=await compressPhoto(file)}catch(e){alert("No se pudo leer la foto; se guardará sin ella.")}}state.measurements.push(m);if(!persist()){state.measurements.pop();return}$("progressPhoto").value="";alert("Evaluación guardada.")}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){let a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}a.remove();return ok}}
+function routineText(){let w=workouts.find(x=>x.id===current);return w.title+" — "+w.subtitle+"\n\n"+w.exercises.map((e,i)=>`${i+1}. ${e[0]} — ${e[1]} series × ${e[2]} reps · descanso ${e[3]} · calentamiento ${e[4]}\n   Peso: ______ kg   Reps: ______   Hecho: □`).join("\n\n")}
+async function copyRoutine(){alert(await copyText(routineText())?"Rutina copiada. Pégala en Notas, WhatsApp, etc.":"No se pudo copiar.")}
+function printRoutine(){if(window.Capacitor){alert("Imprimir no está disponible en la app; se copiará la rutina como texto.");copyRoutine();return}window.print()}
+async function copyBackup(){alert(await copyText(JSON.stringify(state))?"Copia de seguridad copiada. Guárdala en un lugar seguro.":"No se pudo copiar.")}
+function restoreBackup(){try{let d=JSON.parse($("backupText").value);if(!Array.isArray(d.sessions)||!Array.isArray(d.measurements))throw 0;if(!confirm("Esto reemplazará los datos actuales. ¿Continuar?"))return;let old=state;state=d;if(!persist()){state=old;return}$("backupText").value="";alert("Datos restaurados.")}catch(e){alert("El texto no es una copia de seguridad válida.")}}
+function renderMeasurements(){$("measureHistory").innerHTML=state.measurements.length?[...state.measurements].reverse().map(m=>`<div class="exercise"><b>${esc(m.date)}</b><div class="muted">Peso ${esc(m.weight||"—")} kg · Pecho ${esc(m.chest||"—")} cm · Cintura ${esc(m.waist||"—")} cm · Cadera ${esc(m.hips||"—")} cm · Brazo ${esc(m.arm||"—")} cm · Pierna ${esc(m.thigh||"—")} cm</div>${m.notes?`<p>${esc(m.notes)}</p>`:""}${String(m.photo||"").startsWith("data:image/")?`<img class="photo" src="${m.photo}" alt="Foto de progreso">`:""}</div>`).join(""):'Todavía no hay evaluaciones.'}
+function renderAll(){$("doneCount").textContent=state.sessions.length;$("exerciseCount").textContent=state.sessions.reduce((a,s)=>a+s.entries.length,0);let last=state.measurements.length?new Date(state.measurements[state.measurements.length-1].date):null;let left=last?Math.max(0,60-Math.floor((Date.now()-last.getTime())/86400000)):60;$("daysToCheck").textContent=left;$("nextAssessment").textContent=last?`Próxima evaluación sugerida en ${left} días.`:"Registra tu primera evaluación para iniciar el seguimiento de 60 días.";renderMeasurements();renderHistory()}
+$("measureDate").value=new Date().toISOString().slice(0,10);
+$("exerciseList").addEventListener("input",e=>{(draft[current]=draft[current]||{})[e.target.id]=e.target.value;try{localStorage.setItem("bt_draft",JSON.stringify(draft))}catch(_){}});
+renderChoices();renderWorkout();renderAll();
+if("serviceWorker" in navigator && !window.Capacitor && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>

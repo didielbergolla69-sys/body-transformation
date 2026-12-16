@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12130f">
+<title>Cuaderno de transformación</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--ink:#12130f;--panel:#1c1e18;--paper:#f3f0e6;--mist:#a39e92;--faint:#6f6b61;--line:#313328;--heat:#e23b2b;--heat-ink:#fff6f4}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;max-width:100%;overflow-x:hidden;background:var(--ink);color:var(--paper);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:12px 14px 10px;background:#12130ff2;border-bottom:1px solid var(--line)}
+.kicker{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mist)}
+h1,h2,h3{font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:800;letter-spacing:.01em;text-transform:uppercase;margin:0}
+h1{font-size:clamp(22px,7vw,30px);line-height:1}
+#weekNum{font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:clamp(28px,9vw,40px);line-height:1;flex-shrink:0}
+main{padding:12px 12px 96px;width:100%;max-width:720px;margin:0 auto;overflow-x:hidden}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;overflow:hidden}
+.muted{color:var(--mist);font-size:14px}
+.paper{color:var(--paper)}
+.row{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:4px;max-width:100%}
+.row button,.days button,#months button{border:1px solid var(--line);background:var(--panel);color:var(--paper);border-radius:999px;min-width:44px;height:44px;padding:0 12px;flex-shrink:0}
+.row button.on{background:var(--heat);border-color:var(--heat);color:var(--heat-ink)}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.days button{border-radius:12px;font-size:12px;font-weight:700;color:var(--mist);min-width:0;padding:0 4px}
+.days button.on,#months button.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+#months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#sessionHead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+#sessionHead .bar{grid-column:1/-1;height:6px;background:var(--ink);border-radius:99px;overflow:hidden}
+#sessionHead .bar span{display:block;height:100%;background:var(--heat)}
+.pct{color:var(--heat);font-size:clamp(24px,8vw,32px);font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:800}
+.exhead{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.num{color:var(--faint);font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:18px;font-weight:800;flex-shrink:0}
+.name{background:none;border:0;padding:0;text-align:left;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:clamp(16px,4.8vw,22px);font-weight:800;letter-spacing:.01em;text-transform:uppercase;width:100%;white-space:normal;overflow-wrap:anywhere}
+.exhead>div{min-width:0;flex:1}
+.cols,.set{display:grid;grid-template-columns:1.2rem minmax(0,1fr) minmax(0,1fr) 2.6rem;gap:6px;align-items:center;width:100%}
+.cols{color:var(--faint);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
+.set input{height:48px;width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:var(--ink);text-align:center;font-size:18px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:700}
+.set em{font-style:normal;text-align:center;color:var(--mist);font-size:11px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ghost,.quiet{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:10px;height:40px;padding:0 10px}
+.quiet{border:0;color:var(--faint)}
+.primary{width:100%;height:48px;border:0;border-radius:12px;background:var(--paper);color:var(--ink);font-weight:700}
+.heat{width:100%;height:48px;border:0;border-radius:12px;background:var(--heat);color:var(--heat-ink);font-weight:700}
+.dash{width:100%;height:48px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mist);font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mist)}
+input,textarea{background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--paper)}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.photo{position:relative;aspect-ratio:1;border:1px dashed var(--line);border-radius:12px;overflow:hidden;background:var(--ink);display:flex;align-items:flex-end;justify-content:center}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo b{position:relative;z-index:1;background:#12130fcc;width:100%;text-align:center;padding:6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.photo input{position:absolute;inset:0;opacity:0}
+#sheet{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px}
+#sheet table{width:100%;border-collapse:collapse;font-size:13px}
+#sheet td,#sheet th{border-bottom:1px solid #12130f22;text-align:left;padding:4px}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wgrid div{border:1px solid #12130f22;padding:6px}
+.wgrid b{font-size:20px;font-family:"Arial Narrow",Impact,sans-serif}
+.dayline{font-weight:700;margin:12px 0 4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{height:62px;border:0;background:transparent;color:var(--mist);font-weight:700}
+nav button.on{color:var(--heat)}
+@media print{
+  header,nav,#hoy,#cuerpo,.no-print{display:none!important}
+  #pdf{display:block!important}
+  body{background:#fff}
+  main{padding:0;max-width:none}
+  #sheet{border-radius:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><p class="kicker" id="who">Cuaderno</p><h1>Transformación</h1></div>
+  <div id="weekNum">1</div>
+</header>
+<main>
+<section id="hoy">
+  <div class="row" id="weeks"></div>
+  <div class="days" id="days"></div>
+  <section class="card" id="sessionHead"></section>
+  <section class="card" id="hint">
+    <b>Cómo anotarlo</b>
+    <p class="muted">Solo series de trabajo. Día 1 abre con press inclinado: si hoy hiciste 50 kg, escríbelo en la serie 1. Toca el nombre para igualarlo a tu guía.</p>
+    <button type="button" class="quiet" id="hideHint">Entendido</button>
+  </section>
+  <div id="list"></div>
+  <button type="button" class="dash" id="addEx">Añadir ejercicio de tu guía</button>
+  <p></p>
+  <button type="button" class="primary" id="nextDay">Siguiente día</button>
+</section>
+<section id="cuerpo" hidden>
+  <p class="kicker">Check-in</p>
+  <h2>Cuerpo</h2>
+  <p class="muted">Al empezar cada mes: peso, medidas y fotos. Cada semana, el peso en ayunas.</p>
+  <div id="months"></div>
+  <section class="card"><h3>Peso semanal</h3><div class="grid2" id="weights"></div></section>
+  <section class="card"><h3>Medidas</h3><div class="grid2" id="measures"></div></section>
+  <section class="card"><h3>Fotos</h3>
+    <div class="photos">
+      <label class="photo" id="ph-frente"><img alt="" hidden><b>Frente</b><input type="file" accept="image/*" data-photo="frente"></label>
+      <label class="photo" id="ph-perfil"><img alt="" hidden><b>Perfil</b><input type="file" accept="image/*" data-photo="perfil"></label>
+      <label class="photo" id="ph-espalda"><img alt="" hidden><b>Espalda</b><input type="file" accept="image/*" data-photo="espalda"></label>
+      <label class="photo" id="ph-pose"><img alt="" hidden><b>Pose</b><input type="file" accept="image/*" data-photo="pose"></label>
+    </div>
+  </section>
+  <label>Notas del mes<textarea id="notes" rows="3" placeholder="Sueño, hambre, cómo te queda la ropa"></textarea></label>
+</section>
+<section id="pdf" hidden>
+  <div class="no-print">
+    <p class="kicker">Para imprimir</p>
+    <h2>Tu PDF</h2>
+    <p class="muted">En el teléfono usa Compartir → Imprimir, o en el navegador “Guardar como PDF”.</p>
+    <label>Nombre<input id="pdfName" placeholder="Cómo sales en la ficha"></label>
+    <label>Inicio de la semana 1<input id="pdfDate" type="date"></label>
+    <p></p>
+    <button type="button" class="heat" id="print">Guardar PDF</button>
+  </div>
+  <article id="sheet"></article>
+</section>
+</main>
+<nav>
+  <button type="button" data-view="hoy" class="on">Hoy</button>
+  <button type="button" data-view="cuerpo">Cuerpo</button>
+  <button type="button" data-view="pdf">PDF</button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>

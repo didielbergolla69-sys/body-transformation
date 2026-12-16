@@ -172,7 +172,7 @@ function render() {
   const block = blockOf(w);
   const [plabel, pnote] = phaseNote(w);
   $("weekNum").textContent = w;
-  $("who").textContent = S.name || "Cuaderno";
+  $("who").textContent = S.name || "ProgressFitt";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === S.view));
   $("hoy").hidden = S.view !== "hoy";
   $("cuerpo").hidden = S.view !== "cuerpo";
@@ -359,7 +359,7 @@ function onInput(e) {
     S.months[m].notes = el.value;
     save(); return;
   }
-  if (el.id === "pdfName") { S.name = el.value; save(); $("who").textContent = S.name || "Cuaderno"; return; }
+  if (el.id === "pdfName") { S.name = el.value; save(); $("who").textContent = S.name || "ProgressFitt"; return; }
   if (el.id === "pdfDate") { S.startDate = el.value; save(); return; }
   if (el.dataset.photo) {
     const file = el.files?.[0];

@@ -1,6 +1,6 @@
 {
-  "name": "Cuaderno de transformación",
-  "short_name": "Cuaderno",
+  "name": "ProgressFitt",
+  "short_name": "ProgressFitt",
   "lang": "es",
   "start_url": "./index.html",
   "display": "standalone",

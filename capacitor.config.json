@@ -1,1 +1,5 @@
-{"appId":"com.bodytransformation.app","appName":"Body Transformation","webDir":"www"}
+{
+  "appId": "com.bodytransformation.app",
+  "appName": "Cuaderno",
+  "webDir": "www"
+}

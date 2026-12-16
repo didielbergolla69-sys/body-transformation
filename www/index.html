@@ -4,26 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12130f">
+<meta name="color-scheme" content="dark">
 <title>ProgressFitt</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--ink:#12130f;--panel:#1c1e18;--paper:#f3f0e6;--mist:#a39e92;--faint:#6f6b61;--line:#313328;--heat:#e23b2b;--heat-ink:#fff6f4}
+:root{--ink:#12130f;--panel:#1c1e18;--paper:#f3f0e6;--mist:#a39e92;--faint:#6f6b61;--line:#313328;--heat:#e23b2b;--heat-ink:#fff6f4;--ok:#3d9a6a}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;max-width:100%;overflow-x:hidden;background:var(--ink);color:var(--paper);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:12px 14px 10px;background:#12130ff2;border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:12px 14px 10px;padding-top:max(12px,env(safe-area-inset-top));background:#12130ff2;border-bottom:1px solid var(--line)}
 .kicker{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mist)}
 h1,h2,h3{font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:800;letter-spacing:.01em;text-transform:uppercase;margin:0}
-h1{font-size:clamp(22px,7vw,30px);line-height:1}
-#weekNum{font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:clamp(28px,9vw,40px);line-height:1;flex-shrink:0}
-main{padding:12px 12px 96px;width:100%;max-width:720px;margin:0 auto;overflow-x:hidden}
+h1{font-size:clamp(20px,6.5vw,28px);line-height:1}
+#weekNum{font-size:clamp(28px,9vw,40px);line-height:1;flex-shrink:0;font-weight:800}
+main{padding:12px 12px 110px;width:100%;max-width:720px;margin:0 auto;overflow-x:hidden}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;overflow:hidden}
 .muted{color:var(--mist);font-size:14px}
 .paper{color:var(--paper)}
-.row{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:4px;max-width:100%}
+.row{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;max-width:100%}
 .row button,.days button,#months button{border:1px solid var(--line);background:var(--panel);color:var(--paper);border-radius:999px;min-width:44px;height:44px;padding:0 12px;flex-shrink:0}
 .row button.on{background:var(--heat);border-color:var(--heat);color:var(--heat-ink)}
 .days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
@@ -33,14 +34,15 @@ main{padding:12px 12px 96px;width:100%;max-width:720px;margin:0 auto;overflow-x:
 #sessionHead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
 #sessionHead .bar{grid-column:1/-1;height:6px;background:var(--ink);border-radius:99px;overflow:hidden}
 #sessionHead .bar span{display:block;height:100%;background:var(--heat)}
-.pct{color:var(--heat);font-size:clamp(24px,8vw,32px);font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:800}
+.pct{color:var(--heat);font-size:clamp(24px,8vw,32px);font-weight:800}
 .exhead{display:flex;gap:10px;align-items:flex-start;min-width:0}
-.num{color:var(--faint);font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:18px;font-weight:800;flex-shrink:0}
-.name{background:none;border:0;padding:0;text-align:left;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:clamp(16px,4.8vw,22px);font-weight:800;letter-spacing:.01em;text-transform:uppercase;width:100%;white-space:normal;overflow-wrap:anywhere}
+.num{color:var(--faint);font-size:18px;font-weight:800;flex-shrink:0}
+.name{background:none;border:0;padding:0;text-align:left;font-size:clamp(16px,4.8vw,20px);font-weight:800;text-transform:uppercase;width:100%;overflow-wrap:anywhere}
 .exhead>div{min-width:0;flex:1}
+.prev{font-size:12px;color:var(--ok);margin:2px 0 0}
 .cols,.set{display:grid;grid-template-columns:1.2rem minmax(0,1fr) minmax(0,1fr) 2.6rem;gap:6px;align-items:center;width:100%}
 .cols{color:var(--faint);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
-.set input{height:48px;width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:var(--ink);text-align:center;font-size:18px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:700}
+.set input{height:48px;width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:var(--ink);text-align:center;font-size:18px;font-weight:700}
 .set em{font-style:normal;text-align:center;color:var(--mist);font-size:11px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ghost,.quiet{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:10px;height:40px;padding:0 10px}
@@ -50,24 +52,37 @@ main{padding:12px 12px 96px;width:100%;max-width:720px;margin:0 auto;overflow-x:
 .dash{width:100%;height:48px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mist);font-weight:700}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mist)}
-input,textarea{background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--paper)}
+input,textarea,select{background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--paper)}
 .photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .photo{position:relative;aspect-ratio:1;border:1px dashed var(--line);border-radius:12px;overflow:hidden;background:var(--ink);display:flex;align-items:flex-end;justify-content:center}
 .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .photo b{position:relative;z-index:1;background:#12130fcc;width:100%;text-align:center;padding:6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .photo input{position:absolute;inset:0;opacity:0}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compare .shot{aspect-ratio:3/4;background:var(--ink);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+.compare img{width:100%;height:100%;object-fit:cover}
+.compare span{position:absolute;left:0;right:0;bottom:0;background:#12130fcc;padding:4px;font-size:11px;text-align:center;text-transform:uppercase}
 #sheet{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px}
 #sheet table{width:100%;border-collapse:collapse;font-size:13px}
 #sheet td,#sheet th{border-bottom:1px solid #12130f22;text-align:left;padding:4px}
 .wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wgrid div{border:1px solid #12130f22;padding:6px}
-.wgrid b{font-size:20px;font-family:"Arial Narrow",Impact,sans-serif}
-.dayline{font-weight:700;margin:12px 0 4px}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{height:62px;border:0;background:transparent;color:var(--mist);font-weight:700}
-nav button.on{color:var(--heat)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:#12130ff5;border-top:1px solid var(--line);z-index:6}
+nav button{height:48px;border:0;border-radius:12px;background:transparent;color:var(--mist);font-weight:700;font-size:12px}
+nav button.on{background:var(--panel);color:var(--paper)}
+#timerBar{position:fixed;left:12px;right:12px;bottom:70px;z-index:7;display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--heat);color:var(--heat-ink);border-radius:14px;font-weight:800;box-shadow:0 8px 24px #0008}
+#timerBar.show{display:flex}
+#timerBar button{border:0;background:#0003;color:inherit;border-radius:8px;padding:8px 12px;font-weight:700}
+.chart{width:100%;height:140px;display:block}
+.modal{position:fixed;inset:0;z-index:20;background:#000a;display:none;align-items:flex-end;justify-content:center;padding:12px}
+.modal.show{display:flex}
+.modal .box{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 12px 12px;padding:16px;max-height:80vh;overflow:auto}
+.modal h3{margin-bottom:10px}
+.modal .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:10px 16px;border-radius:999px;font-weight:700;z-index:30;display:none}
+.toast.show{display:block}
 @media print{
-  header,nav,#hoy,#cuerpo,.no-print{display:none!important}
+  header,nav,#hoy,#cuerpo,#mas,#timerBar,.modal,.no-print{display:none!important}
   #pdf{display:block!important}
   body{background:#fff}
   main{padding:0;max-width:none}
@@ -87,20 +102,23 @@ nav button.on{color:var(--heat)}
   <section class="card" id="sessionHead"></section>
   <section class="card" id="hint">
     <b>Cómo anotarlo</b>
-    <p class="muted">Solo series de trabajo. Día 1 abre con press inclinado: si hoy hiciste 50 kg, escríbelo en la serie 1. Toca el nombre para igualarlo a tu guía.</p>
+    <p class="muted">Solo series de trabajo. Al completar una serie arranca el descanso. Verás el peso de la semana anterior en verde.</p>
     <button type="button" class="quiet" id="hideHint">Entendido</button>
   </section>
   <div id="list"></div>
-  <button type="button" class="dash" id="addEx">Añadir ejercicio de tu guía</button>
+  <button type="button" class="dash" id="addEx">Añadir ejercicio</button>
   <p></p>
   <button type="button" class="primary" id="nextDay">Siguiente día</button>
 </section>
+
 <section id="cuerpo" hidden>
   <p class="kicker">Check-in</p>
   <h2>Cuerpo</h2>
-  <p class="muted">Al empezar cada mes: peso, medidas y fotos. Cada semana, el peso en ayunas.</p>
+  <p class="muted">Peso semanal, medidas y fotos. Gráfica y comparador abajo.</p>
   <div id="months"></div>
-  <section class="card"><h3>Peso semanal</h3><div class="grid2" id="weights"></div></section>
+  <section class="card"><h3>Peso semanal</h3><div class="grid2" id="weights"></div>
+    <svg class="chart" id="weightChart" viewBox="0 0 320 140" preserveAspectRatio="none"></svg>
+  </section>
   <section class="card"><h3>Medidas</h3><div class="grid2" id="measures"></div></section>
   <section class="card"><h3>Fotos</h3>
     <div class="photos">
@@ -110,25 +128,94 @@ nav button.on{color:var(--heat)}
       <label class="photo" id="ph-pose"><img alt="" hidden><b>Pose</b><input type="file" accept="image/*" data-photo="pose"></label>
     </div>
   </section>
+  <section class="card"><h3>Comparar fotos</h3>
+    <label>Pose
+      <select id="comparePose">
+        <option value="frente">Frente</option>
+        <option value="perfil">Perfil</option>
+        <option value="espalda">Espalda</option>
+        <option value="pose">Pose</option>
+      </select>
+    </label>
+    <div class="compare" style="margin-top:8px">
+      <div class="shot"><img id="cmpA" alt="Mes 1"><span>Mes 1</span></div>
+      <div class="shot"><img id="cmpB" alt="Actual"><span id="cmpBLabel">Mes actual</span></div>
+    </div>
+  </section>
   <label>Notas del mes<textarea id="notes" rows="3" placeholder="Sueño, hambre, cómo te queda la ropa"></textarea></label>
 </section>
+
 <section id="pdf" hidden>
   <div class="no-print">
-    <p class="kicker">Para imprimir</p>
+    <p class="kicker">Informe</p>
     <h2>Tu PDF</h2>
-    <p class="muted">En el teléfono usa Compartir → Imprimir, o en el navegador “Guardar como PDF”.</p>
-    <label>Nombre<input id="pdfName" placeholder="Cómo sales en la ficha"></label>
-    <label>Inicio de la semana 1<input id="pdfDate" type="date"></label>
+    <p class="muted">En Android se genera un archivo HTML para compartir o guardar. También puedes exportar un respaldo JSON.</p>
+    <label>Nombre<input id="pdfName" placeholder="Tu nombre"></label>
+    <label>Inicio semana 1<input id="pdfDate" type="date"></label>
     <p></p>
-    <button type="button" class="heat" id="print">Guardar PDF</button>
+    <button type="button" class="heat" id="print">Compartir / guardar informe</button>
+    <p></p>
+    <button type="button" class="primary" id="exportBackup">Exportar copia de seguridad</button>
+    <p></p>
+    <button type="button" class="ghost" id="importBackup" style="width:100%">Importar copia de seguridad</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
   <article id="sheet"></article>
 </section>
+
+<section id="mas" hidden>
+  <p class="kicker">Ajustes</p>
+  <h2>Más</h2>
+  <section class="card">
+    <h3>Plan</h3>
+    <p class="muted">Por defecto: plan tipo transformación 12 semanas (fundación + rampa). Puedes renombrar ejercicios, quitarlos y añadir los de tu guía.</p>
+    <label>Descanso entre series (segundos)
+      <input id="restSecs" inputmode="numeric" value="90">
+    </label>
+    <p></p>
+    <button type="button" class="ghost" id="resetPlan" style="width:100%">Restaurar nombres del plan base</button>
+  </section>
+  <section class="card">
+    <h3>Datos</h3>
+    <button type="button" class="primary" id="exportBackup2">Exportar backup JSON</button>
+    <p></p>
+    <button type="button" class="ghost" id="importBackup2" style="width:100%">Importar backup</button>
+  </section>
+  <section class="card">
+    <h3>ProgressFitt</h3>
+    <p class="muted">Cuaderno de progreso. Usa tu propio plan: renombra, añade y quita ejercicios. Exporta tu backup para no perder nada.</p>
+  </section>
+</section>
 </main>
+
+<div id="timerBar"><span id="timerText">0:90</span><button type="button" id="timerStop">Parar</button></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="exModal">
+  <div class="box">
+    <h3>Añadir ejercicio</h3>
+    <label>Nombre<input id="exName" placeholder="Ej. Press banca"></label>
+    <label>Músculo / nota<input id="exMuscle" placeholder="Pecho · barra"></label>
+    <label>Rango de reps<input id="exReps" placeholder="8–10" value="8–10"></label>
+    <label>Rol
+      <select id="exRole">
+        <option value="main">Principal (más series)</option>
+        <option value="second">Secundario</option>
+        <option value="iso">Aislamiento</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button type="button" class="ghost" id="exCancel">Cancelar</button>
+      <button type="button" class="primary" id="exSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <nav>
   <button type="button" data-view="hoy" class="on">Hoy</button>
   <button type="button" data-view="cuerpo">Cuerpo</button>
-  <button type="button" data-view="pdf">PDF</button>
+  <button type="button" data-view="pdf">Informe</button>
+  <button type="button" data-view="mas">Más</button>
 </nav>
 <script src="app.js"></script>
 </body>

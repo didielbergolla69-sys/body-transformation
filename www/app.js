@@ -76,27 +76,23 @@ const PROGRAM = {
       ["dbohp", "Press militar", "Hombro · mancuernas", "second", "8–10"],
       ["lowfly", "Apertura baja", "Pecho · polea", "second", "10–12"],
       ["lat-c", "Elevación lateral", "Hombro · polea", "iso", "12–15"],
-      ["pushdown", "Extensión de tríceps", "Tríceps · polea", "iso", "10–12"],
-      ["dip", "Fondos en banco", "Tríceps", "iso", "8–12"],
-      ["revcrunch", "Crunch inverso", "Abdomen", "iso", "10–15"],
+      ["pushdown", "Press de tríceps", "Tríceps · polea", "iso", "10–12"],
+      ["overhead", "Extensión por encima", "Tríceps", "iso", "10–12"],
+      ["abs-r", "Abdomen", "Core", "iso", "12–15"],
     ]},
     { day: 5, title: "Legs", focus: "Hipertrofia", weekday: "Sábado", exercises: [
-      ["press-r", "Prensa", "Cuádriceps", "main", "8–10"],
-      ["standcurl", "Curl femoral de pie", "Isquios", "second", "10–12"],
-      ["lunge", "Zancada", "Cuádriceps", "second", "8–10"],
-      ["legext-r2", "Extensión de cuádriceps", "Cuádriceps", "second", "12–15"],
-      ["add-r", "Aductores", "Aductor · máquina", "iso", "12–15"],
-      ["calfstand", "Gemelo de pie", "Gemelo", "iso", "8–12"],
-      ["abd-r", "Abductores", "Abductor · máquina", "iso", "12–15"],
+      ["frontsquat", "Sentadilla frontal", "Cuádriceps", "main", "6–8"],
+      ["legcurl-r", "Curl femoral", "Isquios", "second", "10–12"],
+      ["lunge", "Zancadas", "Cuádriceps", "second", "8–10"],
+      ["legext-r2", "Extensión de cuádriceps", "Cuádriceps", "second", "10–12"],
+      ["hipthrust", "Hip thrust", "Glúteo", "main", "8–10"],
+      ["calfraise", "Gemelos de pie", "Gemelo", "iso", "10–12"],
     ]},
   ],
 };
-
 const MEASURES = [
-  ["peso", "Peso", "kg"], ["hombros", "Hombros", "cm"], ["pecho", "Pecho", "cm"],
-  ["brazoD", "Brazo der.", "cm"], ["brazoI", "Brazo izq.", "cm"], ["cintura", "Cintura", "cm"],
-  ["cadera", "Cadera", "cm"], ["musloD", "Muslo der.", "cm"], ["musloI", "Muslo izq.", "cm"],
-  ["gemeloD", "Gemelo der.", "cm"], ["gemeloI", "Gemelo izq.", "cm"], ["cuello", "Cuello", "cm"],
+  ["cuello", "Cuello", "cm"], ["pecho", "Pecho", "cm"], ["cintura", "Cintura", "cm"],
+  ["cadera", "Cadera", "cm"], ["brazo", "Brazo", "cm"], ["muslo", "Muslo", "cm"],
 ];
 const PHOTOS = [["frente", "Frente"], ["perfil", "Perfil"], ["espalda", "Espalda"], ["pose", "Pose"]];
 const SETS = {
@@ -107,9 +103,20 @@ const SETS = {
   pico: { main: 4, second: 4, iso: 3 },
 };
 
-const KEY = "cuaderno-apk-v1";
-let S = { week: 1, day: 1, view: "hoy", month: 1, name: "", startDate: "", logs: {}, renames: {}, hidden: [], extras: {}, extraSets: {}, weeklyWeight: {}, months: {}, hint: true };
-try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const KEY = "progressfitt-v1";
+const OLD_KEY = "cuaderno-apk-v1";
+let S = {
+  week: 1, day: 1, view: "hoy", month: 1, name: "", startDate: "",
+  logs: {}, renames: {}, hidden: [], extras: {}, extraSets: {},
+  weeklyWeight: {}, months: {}, hint: true, restSecs: 90,
+};
+try {
+  const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || "{}";
+  Object.assign(S, JSON.parse(raw));
+} catch (e) {}
+
+let timerId = null;
+let timerLeft = 0;
 
 function save() {
   const { view, month, ...rest } = S;
@@ -140,15 +147,14 @@ function setPlans(ex, week) {
   const rows = [];
   for (let i = 0; i < n; i++) {
     let rpe = "8";
-    let failure = false;
     if (phase === "intro") rpe = i === n - 1 ? "8–9" : "7–8";
-    else if (i === n - 1) { rpe = "fallo"; failure = true; }
+    else if (i === n - 1) rpe = "fallo";
     else if (n >= 4 && i === 0) rpe = "7";
     else if (i === n - 2) rpe = "8–9";
-    rows.push({ rpe, failure });
+    rows.push({ rpe });
   }
   const extra = S.extraSets[week + ":" + S.day + ":" + ex.id] || 0;
-  for (let i = 0; i < extra; i++) rows.push({ rpe: phase === "intro" ? "8–9" : "fallo", failure: phase !== "intro" });
+  for (let i = 0; i < extra; i++) rows.push({ rpe: phase === "intro" ? "8–9" : "fallo" });
   return rows;
 }
 function logKey(w, d, id, i) { return w + ":" + d + ":" + id + ":" + i; }
@@ -157,6 +163,13 @@ function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, (c) => "&" + map[c] + ";");
 }
 const $ = (id) => document.getElementById(id);
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
 
 function phaseNote(w) {
   const p = phaseOf(w);
@@ -174,12 +187,13 @@ function render() {
   $("weekNum").textContent = w;
   $("who").textContent = S.name || "ProgressFitt";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === S.view));
-  $("hoy").hidden = S.view !== "hoy";
-  $("cuerpo").hidden = S.view !== "cuerpo";
-  $("pdf").hidden = S.view !== "pdf";
+  ["hoy", "cuerpo", "pdf", "mas"].forEach((id) => { $(id).hidden = S.view !== id; });
   if (S.view === "hoy") renderHoy(block, plabel, pnote);
   if (S.view === "cuerpo") renderBody();
   if (S.view === "pdf") renderPdf();
+  if (S.view === "mas") {
+    $("restSecs").value = S.restSecs || 90;
+  }
 }
 
 function renderHoy(block, plabel, pnote) {
@@ -205,18 +219,33 @@ function renderHoy(block, plabel, pnote) {
 
 function exerciseHtml(ex, idx, block) {
   const rows = setPlans(ex, S.week);
+  const same = S.week > 1 && blockOf(S.week - 1) === block;
   const sets = rows.map((row, i) => {
     const cur = S.logs[logKey(S.week, S.day, ex.id, i)] || {};
-    const prev = S.week > 1 ? S.logs[logKey(S.week - 1, S.day, ex.id, i)] : null;
+    const prev = same ? S.logs[logKey(S.week - 1, S.day, ex.id, i)] : null;
+    const phKg = prev?.kg ? String(prev.kg) : "kg";
+    const phReps = prev?.reps ? String(prev.reps) : "reps";
     return `<div class="set"><span>${i + 1}</span>
-      <input inputmode="decimal" aria-label="Kilos serie ${i + 1}" placeholder="${esc(prev?.kg || "kg")}" value="${esc(cur.kg || "")}" data-log="${ex.id}" data-set="${i}" data-field="kg">
-      <input inputmode="decimal" aria-label="Reps serie ${i + 1}" placeholder="reps" value="${esc(cur.reps || "")}" data-log="${ex.id}" data-set="${i}" data-field="reps">
+      <input inputmode="decimal" placeholder="${esc(phKg)}" value="${esc(cur.kg || "")}" data-log="${ex.id}" data-set="${i}" data-field="kg">
+      <input inputmode="decimal" placeholder="${esc(phReps)}" value="${esc(cur.reps || "")}" data-log="${ex.id}" data-set="${i}" data-field="reps">
       <em>${esc(row.rpe)}</em></div>`;
   }).join("");
-  const same = S.week > 1 && blockOf(S.week - 1) === block;
-  return `<article class="card"><div class="exhead"><span class="num">${String(idx + 1).padStart(2, "0")}</span><div><button type="button" class="name" data-rename="${esc(ex.id)}">${esc(ex.name)}</button><p class="muted">${esc(ex.muscle)} · ${esc(ex.reps)}</p></div></div>
+  let prevLine = "";
+  if (same) {
+    const best = [];
+    for (let i = 0; i < rows.length; i++) {
+      const p = S.logs[logKey(S.week - 1, S.day, ex.id, i)];
+      if (p?.kg) best.push(`${p.kg} kg × ${p.reps || "?"}`);
+    }
+    if (best.length) prevLine = `<p class="prev">Semana pasada: ${esc(best.join(" · "))}</p>`;
+  }
+  return `<article class="card"><div class="exhead"><span class="num">${String(idx + 1).padStart(2, "0")}</span><div>
+    <button type="button" class="name" data-rename="${esc(ex.id)}">${esc(ex.name)}</button>
+    <p class="muted">${esc(ex.muscle)} · ${esc(ex.reps)}</p>${prevLine}</div></div>
     <div class="cols"><span></span><span>Kg</span><span>Reps</span><span>RPE</span></div>${sets}
-    <div class="tools">${same ? `<button type="button" class="ghost" data-copy="${esc(ex.id)}">Copiar kilos</button>` : ""}<button type="button" class="ghost" data-addset="${esc(ex.id)}">+ Serie</button><button type="button" class="quiet" data-hide="${esc(ex.id)}">Quitar</button></div></article>`;
+    <div class="tools">${same ? `<button type="button" class="ghost" data-copy="${esc(ex.id)}">Copiar kilos</button>` : ""}
+    <button type="button" class="ghost" data-addset="${esc(ex.id)}">+ Serie</button>
+    <button type="button" class="quiet" data-hide="${esc(ex.id)}">Quitar</button></div></article>`;
 }
 
 function renderBody() {
@@ -227,6 +256,7 @@ function renderBody() {
   $("weights").innerHTML = weeks.map((w) => `<label>Semana ${w}<input inputmode="decimal" placeholder="kg" value="${esc(S.weeklyWeight[w] || "")}" data-ww="${w}"></label>`).join("");
   $("measures").innerHTML = MEASURES.map(([id, label, unit]) => `<label>${esc(label)}<input inputmode="decimal" placeholder="${unit}" value="${esc(measures[id] || "")}" data-measure="${id}"></label>`).join("");
   $("notes").value = (S.months[m] || S.months[String(m)] || {}).notes || "";
+  drawWeightChart();
   PHOTOS.forEach(async ([id, label]) => {
     const el = $("ph-" + id);
     if (!el) return;
@@ -235,6 +265,39 @@ function renderBody() {
     const img = el.querySelector("img");
     if (url) { img.src = url; img.hidden = false; } else img.hidden = true;
   });
+  renderCompare();
+}
+
+function drawWeightChart() {
+  const svg = $("weightChart");
+  if (!svg) return;
+  const pts = [];
+  for (let w = 1; w <= 12; w++) {
+    const v = parseFloat(String(S.weeklyWeight[w] || "").replace(",", "."));
+    if (!isNaN(v) && v > 0) pts.push({ w, v });
+  }
+  if (pts.length < 2) {
+    svg.innerHTML = `<text x="12" y="70" fill="#a39e92" font-size="12">Añade al menos 2 pesos semanales</text>`;
+    return;
+  }
+  const min = Math.min(...pts.map((p) => p.v)) - 1;
+  const max = Math.max(...pts.map((p) => p.v)) + 1;
+  const W = 320, H = 140, pad = 16;
+  const x = (w) => pad + ((w - 1) / 11) * (W - pad * 2);
+  const y = (v) => H - pad - ((v - min) / (max - min || 1)) * (H - pad * 2);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.w).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+  const dots = pts.map((p) => `<circle cx="${x(p.w)}" cy="${y(p.v)}" r="3.5" fill="#e23b2b"/>`).join("");
+  svg.innerHTML = `<path d="${line}" fill="none" stroke="#e23b2b" stroke-width="2"/>${dots}`;
+}
+
+async function renderCompare() {
+  const pose = $("comparePose")?.value || "frente";
+  const urlA = await loadPhoto("1:" + pose);
+  const urlB = await loadPhoto(S.month + ":" + pose);
+  const a = $("cmpA"), b = $("cmpB");
+  if (a) { if (urlA) { a.src = urlA; a.style.opacity = 1; } else { a.removeAttribute("src"); a.style.opacity = 0.2; } }
+  if (b) { if (urlB) { b.src = urlB; b.style.opacity = 1; } else { b.removeAttribute("src"); b.style.opacity = 0.2; } }
+  if ($("cmpBLabel")) $("cmpBLabel").textContent = "Mes " + S.month;
 }
 
 function renderPdf() {
@@ -254,20 +317,120 @@ function renderPdf() {
     for (let day = 1; day <= 5; day++) {
       const info = dayDef(block, day);
       html += `<p class="dayline">Día ${day} · ${esc(info.title)}</p><table><thead><tr><th>Ejercicio</th><th>#</th><th>Kg</th><th>Reps</th><th>RPE</th></tr></thead><tbody>`;
+      const prevDay = S.day;
+      S.day = day;
       exercises(block, day).forEach((ex) => {
-        const prevDay = S.day;
-        S.day = day;
         const rows = setPlans(ex, week);
-        S.day = prevDay;
         rows.forEach((row, i) => {
           const log = S.logs[logKey(week, day, ex.id, i)] || {};
           html += `<tr><td>${i === 0 ? esc(ex.name) : ""}</td><td>${i + 1}</td><td>${esc(log.kg || "")}</td><td>${esc(log.reps || "")}</td><td>${esc(log.rpe || row.rpe)}</td></tr>`;
         });
       });
+      S.day = prevDay;
       html += `</tbody></table>`;
     }
   });
   $("sheet").innerHTML = html;
+}
+
+function startTimer() {
+  const secs = Math.max(15, parseInt(S.restSecs, 10) || 90);
+  timerLeft = secs;
+  $("timerBar").classList.add("show");
+  tickTimer();
+  clearInterval(timerId);
+  timerId = setInterval(tickTimer, 1000);
+}
+function tickTimer() {
+  const m = Math.floor(timerLeft / 60);
+  const s = String(timerLeft % 60).padStart(2, "0");
+  $("timerText").textContent = `${m}:${s}`;
+  if (timerLeft <= 0) {
+    clearInterval(timerId);
+    timerId = null;
+    $("timerBar").classList.remove("show");
+    try { navigator.vibrate?.(200); } catch (e) {}
+    toast("Descanso listo");
+    return;
+  }
+  timerLeft--;
+}
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = null;
+  $("timerBar").classList.remove("show");
+}
+
+async function shareReport() {
+  renderPdf();
+  const body = $("sheet").innerHTML;
+  const doc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProgressFitt — Informe</title>
+  <style>body{font:14px/1.4 system-ui,sans-serif;color:#12130f;padding:16px;max-width:800px;margin:auto}h2,h3{text-transform:uppercase}table{width:100%;border-collapse:collapse;margin:8px 0 16px}td,th{border-bottom:1px solid #ccc;text-align:left;padding:4px}.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.wgrid div{border:1px solid #ddd;padding:6px}</style></head><body>${body}</body></html>`;
+  const blob = new Blob([doc], { type: "text/html" });
+  const file = new File([blob], `ProgressFitt-mes${monthOf(S.week)}.html`, { type: "text/html" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "ProgressFitt", text: "Informe de entrenamiento" });
+      return;
+    }
+  } catch (e) {}
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "ProgressFitt", text: $("sheet").innerText.slice(0, 3500) });
+      return;
+    }
+  } catch (e) {}
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast("Informe descargado");
+}
+
+function exportBackup() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    state: JSON.parse(localStorage.getItem(KEY) || "{}"),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const file = new File([blob], `progressfitt-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: "application/json" });
+  (async () => {
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Backup ProgressFitt" });
+        return;
+      }
+    } catch (e) {}
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast("Backup exportado");
+  })();
+}
+
+function importBackupFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const state = data.state || data;
+      if (!state || typeof state !== "object") throw new Error("formato");
+      Object.assign(S, state);
+      S.view = "hoy";
+      save();
+      render();
+      toast("Backup importado");
+    } catch (e) {
+      toast("Archivo no válido");
+    }
+  };
+  reader.readAsText(file);
 }
 
 function onClick(e) {
@@ -285,15 +448,18 @@ function onClick(e) {
     return;
   }
   if (t.dataset.copy) {
-    const id = t.dataset.copy;
+    const block = blockOf(S.week);
+    if (S.week < 2 || blockOf(S.week - 1) !== block) return;
+    const exId = t.dataset.copy;
+    const n = setPlans({ id: exId, role: "main" }, S.week).length;
     for (let i = 0; i < 8; i++) {
-      const prev = S.logs[logKey(S.week - 1, S.day, id, i)];
-      if (!prev?.kg) continue;
-      const k = logKey(S.week, S.day, id, i);
-      const cur = S.logs[k] || {};
-      if (!cur.kg) S.logs[k] = { ...cur, kg: prev.kg, reps: cur.reps || prev.reps || "" };
+      const prev = S.logs[logKey(S.week - 1, S.day, exId, i)];
+      if (!prev) continue;
+      const k = logKey(S.week, S.day, exId, i);
+      S.logs[k] = { ...(S.logs[k] || {}), kg: prev.kg, reps: prev.reps };
     }
-    save(); render(); return;
+    save(); render(); toast("Kilos copiados");
+    return;
   }
   if (t.dataset.addset) {
     const k = S.week + ":" + S.day + ":" + t.dataset.addset;
@@ -301,52 +467,81 @@ function onClick(e) {
     save(); render(); return;
   }
   if (t.dataset.hide) {
-    S.hidden.push(blockOf(S.week) + ":" + S.day + ":" + t.dataset.hide);
+    const key = blockOf(S.week) + ":" + S.day + ":" + t.dataset.hide;
+    if (!S.hidden.includes(key)) S.hidden.push(key);
     save(); render(); return;
   }
   if (t.id === "addEx") {
-    const name = prompt("Ejercicio de tu guía");
-    if (!name?.trim()) return;
+    $("exName").value = "";
+    $("exMuscle").value = "";
+    $("exReps").value = "8–10";
+    $("exRole").value = "second";
+    $("exModal").classList.add("show");
+    return;
+  }
+  if (t.id === "exCancel") { $("exModal").classList.remove("show"); return; }
+  if (t.id === "exSave") {
+    const name = $("exName").value.trim();
+    if (!name) { toast("Pon un nombre"); return; }
     const block = blockOf(S.week);
     const key = block + ":" + S.day;
+    const id = "x" + Date.now().toString(36);
     S.extras[key] = S.extras[key] || [];
-    S.extras[key].push({ id: "x" + Date.now(), name: name.trim(), muscle: "Extra", role: "second", reps: "8–10" });
-    save(); render(); return;
+    S.extras[key].push({
+      id,
+      name,
+      muscle: $("exMuscle").value.trim() || "Extra",
+      role: $("exRole").value || "second",
+      reps: $("exReps").value.trim() || "8–10",
+    });
+    $("exModal").classList.remove("show");
+    save(); render();
+    return;
   }
-  if (t.id === "print") { window.print(); return; }
   if (t.id === "nextDay") {
     if (S.day < 5) S.day += 1;
     else if (S.week < 12) { S.week += 1; S.day = 1; }
-    save(); render();
+    save(); render(); return;
+  }
+  if (t.id === "print") { shareReport(); return; }
+  if (t.id === "exportBackup" || t.id === "exportBackup2") { exportBackup(); return; }
+  if (t.id === "importBackup" || t.id === "importBackup2") { $("importFile").click(); return; }
+  if (t.id === "timerStop") { stopTimer(); return; }
+  if (t.id === "resetPlan") {
+    if (confirm("¿Restaurar nombres originales del plan? (no borra tus kilos)")) {
+      S.renames = {};
+      S.hidden = [];
+      save(); render(); toast("Plan base restaurado");
+    }
   }
 }
 
 function onInput(e) {
   const el = e.target;
   if (el.dataset.log) {
-    const k = logKey(S.week, S.day, el.dataset.log, el.dataset.set);
-    const cur = S.logs[k] || { kg: "", reps: "" };
-    cur[el.dataset.field] = el.value.replace(/[^\d.,]/g, "");
-    if (!cur.kg && !cur.reps) delete S.logs[k];
-    else S.logs[k] = cur;
+    const k = logKey(S.week, S.day, el.dataset.log, +el.dataset.set);
+    S.logs[k] = S.logs[k] || {};
+    S.logs[k][el.dataset.field] = el.value.replace(/[^\d.,]/g, "");
     save();
-    const pct = $("sessionHead")?.querySelector(".pct");
-    if (pct) {
-      const block = blockOf(S.week);
-      const list = exercises(block, S.day);
+    if (el.dataset.field === "kg" && el.value) {
+      const list = exercises(blockOf(S.week), S.day);
       let planned = 0, done = 0;
       list.forEach((ex) => {
         const n = setPlans(ex, S.week).length;
         planned += n;
         for (let i = 0; i < n; i++) if (S.logs[logKey(S.week, S.day, ex.id, i)]?.kg) done++;
       });
-      const p = planned ? Math.round((done / planned) * 100) : 0;
-      pct.textContent = p + "%";
-      $("sessionHead").querySelector(".bar span").style.width = p + "%";
+      const pct = $("sessionHead")?.querySelector(".pct");
+      if (pct) {
+        const p = planned ? Math.round((done / planned) * 100) : 0;
+        pct.textContent = p + "%";
+        $("sessionHead").querySelector(".bar span").style.width = p + "%";
+      }
+      startTimer();
     }
     return;
   }
-  if (el.dataset.ww) { S.weeklyWeight[el.dataset.ww] = el.value.replace(/[^\d.,]/g, ""); save(); return; }
+  if (el.dataset.ww) { S.weeklyWeight[el.dataset.ww] = el.value.replace(/[^\d.,]/g, ""); save(); drawWeightChart(); return; }
   if (el.dataset.measure) {
     const m = String(S.month);
     S.months[m] = S.months[m] || { notes: "", measures: {} };
@@ -361,6 +556,8 @@ function onInput(e) {
   }
   if (el.id === "pdfName") { S.name = el.value; save(); $("who").textContent = S.name || "ProgressFitt"; return; }
   if (el.id === "pdfDate") { S.startDate = el.value; save(); return; }
+  if (el.id === "restSecs") { S.restSecs = Math.max(15, parseInt(el.value, 10) || 90); save(); return; }
+  if (el.id === "comparePose") { renderCompare(); return; }
   if (el.dataset.photo) {
     const file = el.files?.[0];
     el.value = "";
@@ -389,7 +586,7 @@ function compress(file) {
 }
 function db() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("cuaderno-apk", 1);
+    const req = indexedDB.open("progressfitt-db", 1);
     req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("fotos")) req.result.createObjectStore("fotos"); };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -406,17 +603,37 @@ async function savePhoto(key, blob) {
   d.close();
 }
 async function loadPhoto(key) {
-  const d = await db();
-  const blob = await new Promise((resolve, reject) => {
-    const tx = d.transaction("fotos", "readonly");
-    const req = tx.objectStore("fotos").get(key);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-  d.close();
-  return blob ? URL.createObjectURL(blob) : "";
+  try {
+    const d = await db();
+    const blob = await new Promise((resolve, reject) => {
+      const tx = d.transaction("fotos", "readonly");
+      const req = tx.objectStore("fotos").get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    d.close();
+    return blob ? URL.createObjectURL(blob) : "";
+  } catch (e) {
+    return "";
+  }
 }
+
+$("importFile")?.addEventListener("change", (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = "";
+  if (f) importBackupFile(f);
+});
 
 document.addEventListener("click", onClick);
 document.addEventListener("input", onInput);
+document.addEventListener("change", onInput);
+
+// Android back: close modal first
+document.addEventListener("backbutton", (e) => {
+  if ($("exModal").classList.contains("show")) {
+    e.preventDefault();
+    $("exModal").classList.remove("show");
+  }
+}, false);
+
 render();

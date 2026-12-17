@@ -3,32 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12130f">
+<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <title>ProgressFitt</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--ink:#12130f;--panel:#1c1e18;--paper:#f3f0e6;--mist:#a39e92;--faint:#6f6b61;--line:#313328;--heat:#e23b2b;--heat-ink:#fff6f4;--ok:#3d9a6a}
+:root{--ink:#000;--panel:#0c0c0c;--paper:#fff;--mist:#9a9a9a;--faint:#6a6a6a;--line:#2a2a2a;--heat:#fff;--heat-ink:#000;--ok:#fff}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;max-width:100%;overflow-x:hidden;background:var(--ink);color:var(--paper);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+html,body{margin:0;width:100%;max-width:100%;overflow-x:hidden;background:#000;color:#fff;font:15px/1.45 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:.01em}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:12px 14px 10px;padding-top:max(12px,env(safe-area-inset-top));background:#12130ff2;border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:12px 14px 10px;padding-top:max(12px,env(safe-area-inset-top));background:#000;border-bottom:1px solid #2a2a2a}
 .kicker{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mist)}
 h1,h2,h3{font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-weight:800;letter-spacing:.01em;text-transform:uppercase;margin:0}
 h1{font-size:clamp(20px,6.5vw,28px);line-height:1}
 #weekNum{font-size:clamp(28px,9vw,40px);line-height:1;flex-shrink:0;font-weight:800}
 main{padding:12px 12px 110px;width:100%;max-width:720px;margin:0 auto;overflow-x:hidden}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;overflow:hidden}
+.card{background:#0c0c0c;border:1px solid #2a2a2a;border-radius:4px;padding:12px;margin:10px 0;overflow:hidden}
 .muted{color:var(--mist);font-size:14px}
 .paper{color:var(--paper)}
 .row{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;max-width:100%}
-.row button,.days button,#months button{border:1px solid var(--line);background:var(--panel);color:var(--paper);border-radius:999px;min-width:44px;height:44px;padding:0 12px;flex-shrink:0}
+.row button,.days button,#months button{border:1px solid #2a2a2a;background:#000;color:#fff;border-radius:2px;min-width:44px;height:44px;padding:0 12px;flex-shrink:0}
 .row button.on{background:var(--heat);border-color:var(--heat);color:var(--heat-ink)}
 .days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
-.days button{border-radius:12px;font-size:12px;font-weight:700;color:var(--mist);min-width:0;padding:0 4px}
+.days button{border-radius:2px;font-size:12px;font-weight:700;color:var(--mist);min-width:0;padding:0 4px;letter-spacing:.04em;text-transform:uppercase}
 .days button.on,#months button.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 #months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #sessionHead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
@@ -47,8 +47,8 @@ main{padding:12px 12px 110px;width:100%;max-width:720px;margin:0 auto;overflow-x
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ghost,.quiet{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:10px;height:40px;padding:0 10px}
 .quiet{border:0;color:var(--faint)}
-.primary{width:100%;height:48px;border:0;border-radius:12px;background:var(--paper);color:var(--ink);font-weight:700}
-.heat{width:100%;height:48px;border:0;border-radius:12px;background:var(--heat);color:var(--heat-ink);font-weight:700}
+.primary{width:100%;height:48px;border:0;border-radius:2px;background:#fff;color:#000;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.heat{width:100%;height:48px;border:0;border-radius:2px;background:#fff;color:#000;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .dash{width:100%;height:48px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mist);font-weight:700}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mist)}
@@ -68,9 +68,13 @@ input,textarea,select{background:var(--ink);border:1px solid var(--line);border-
 .wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wgrid div{border:1px solid #12130f22;padding:6px}
 nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:#12130ff5;border-top:1px solid var(--line);z-index:6}
+body.setup nav,body.setup header{display:none}
+#setup{display:none}
+body.setup #setup{display:block}
+body.setup main>section{display:none!important}
 nav button{height:48px;border:0;border-radius:12px;background:transparent;color:var(--mist);font-weight:700;font-size:12px}
-nav button.on{background:var(--panel);color:var(--paper)}
-#timerBar{position:fixed;left:12px;right:12px;bottom:70px;z-index:7;display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--heat);color:var(--heat-ink);border-radius:14px;font-weight:800;box-shadow:0 8px 24px #0008}
+nav button.on{background:#fff;color:#000}
+#timerBar{position:fixed;left:12px;right:12px;bottom:70px;z-index:7;display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#fff;color:#000;border-radius:2px;font-weight:800;box-shadow:0 8px 24px #000a}
 #timerBar.show{display:flex}
 #timerBar button{border:0;background:#0003;color:inherit;border-radius:8px;padding:8px 12px;font-weight:700}
 .chart{width:100%;height:140px;display:block}
@@ -168,7 +172,7 @@ nav button.on{background:var(--panel);color:var(--paper)}
   <h2>Más</h2>
   <section class="card">
     <h3>Plan</h3>
-    <p class="muted">Por defecto: plan tipo transformación 12 semanas (fundación + rampa). Puedes renombrar ejercicios, quitarlos y añadir los de tu guía.</p>
+    <p class="muted">No hay rutina hasta que la crees tú.</p>
     <label>Descanso entre series (segundos)
       <input id="restSecs" inputmode="numeric" value="90">
     </label>
@@ -183,7 +187,9 @@ nav button.on{background:var(--panel);color:var(--paper)}
   </section>
   <section class="card">
     <h3>ProgressFitt</h3>
-    <p class="muted">Cuaderno de progreso. Usa tu propio plan: renombra, añade y quita ejercicios. Exporta tu backup para no perder nada.</p>
+    <p class="muted">No hay rutina hasta que tú la crees. Sin cuenta y sin anuncios. Todo queda en este teléfono.</p>
+    <p></p>
+    <button type="button" class="ghost" id="editRoutine" style="width:100%">Editar mi rutina</button>
   </section>
 </section>
 </main>
@@ -217,6 +223,12 @@ nav button.on{background:var(--panel);color:var(--paper)}
   <button type="button" data-view="pdf">Informe</button>
   <button type="button" data-view="mas">Más</button>
 </nav>
+<section id="setup">
+  <p class="kicker">ProgressFitt · solo en este teléfono</p>
+  <h1 id="setupTitle">Tus datos</h1>
+  <p class="muted" id="setupLead">Sin cuenta y sin anuncios. Nada se sube a internet.</p>
+  <div id="setupBody"></div>
+</section>
 <script src="app.js"></script>
 </body>
 </html>

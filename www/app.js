@@ -109,6 +109,7 @@ let S = {
   week: 1, day: 1, view: "hoy", month: 1, name: "", startDate: "",
   logs: {}, renames: {}, hidden: [], extras: {}, extraSets: {},
   weeklyWeight: {}, months: {}, hint: true, restSecs: 90,
+  onboarded: null, height: "", bodyWeight: "", routine: null, setupStep: 1,
 };
 try {
   const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || "{}";
@@ -181,6 +182,8 @@ function phaseNote(w) {
 }
 
 function render() {
+  if (needsSetup()) { renderSetup(); return; }
+  document.body.classList.remove("setup");
   const w = S.week;
   const block = blockOf(w);
   const [plabel, pnote] = phaseNote(w);
@@ -188,7 +191,7 @@ function render() {
   $("who").textContent = S.name || "ProgressFitt";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === S.view));
   ["hoy", "cuerpo", "pdf", "mas"].forEach((id) => { $(id).hidden = S.view !== id; });
-  if (S.view === "hoy") renderHoy(block, plabel, pnote);
+  if (S.view === "hoy") renderHoy();
   if (S.view === "cuerpo") renderBody();
   if (S.view === "pdf") renderPdf();
   if (S.view === "mas") {
@@ -196,25 +199,9 @@ function render() {
   }
 }
 
-function renderHoy(block, plabel, pnote) {
-  const day = dayDef(block, S.day);
-  $("weeks").innerHTML = Array.from({ length: 12 }, (_, i) => {
-    const n = i + 1;
-    return `<button type="button" class="${n === S.week ? "on" : ""}" data-week="${n}">${n}</button>`;
-  }).join("");
-  $("days").innerHTML = PROGRAM[block].map((d) =>
-    `<button type="button" class="${d.day === S.day ? "on" : ""}" data-day="${d.day}">${d.title}</button>`).join("");
-  const list = exercises(block, S.day);
-  let planned = 0, done = 0;
-  list.forEach((ex) => {
-    const n = setPlans(ex, S.week).length;
-    planned += n;
-    for (let i = 0; i < n; i++) if (S.logs[logKey(S.week, S.day, ex.id, i)]?.kg) done++;
-  });
-  const pct = planned ? Math.round((done / planned) * 100) : 0;
-  $("sessionHead").innerHTML = `<div><p class="kicker">${esc(day.weekday)} · ${block === "fundacion" ? "Fundación" : "Rampa"}</p><h2>Día ${S.day} · ${esc(day.title)}</h2><p class="muted">${esc(day.focus)}</p></div><b class="pct">${pct}%</b><div class="bar"><span style="width:${pct}%"></span></div><p class="muted"><b class="paper">${esc(plabel)}.</b> ${esc(pnote)}</p>${S.week === 6 ? `<p>Bloque nuevo: anota pesos desde cero.</p>` : ""}`;
-  $("hint").hidden = !S.hint;
-  $("list").innerHTML = list.map((ex, idx) => exerciseHtml(ex, idx, block)).join("");
+function renderHoy() {
+  if (!userHasRoutine()) { renderEmptyHoy(); return; }
+  renderMyHoy();
 }
 
 function exerciseHtml(ex, idx, block) {
@@ -286,8 +273,8 @@ function drawWeightChart() {
   const x = (w) => pad + ((w - 1) / 11) * (W - pad * 2);
   const y = (v) => H - pad - ((v - min) / (max - min || 1)) * (H - pad * 2);
   const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.w).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
-  const dots = pts.map((p) => `<circle cx="${x(p.w)}" cy="${y(p.v)}" r="3.5" fill="#e23b2b"/>`).join("");
-  svg.innerHTML = `<path d="${line}" fill="none" stroke="#e23b2b" stroke-width="2"/>${dots}`;
+  const dots = pts.map((p) => `<circle cx="${x(p.w)}" cy="${y(p.v)}" r="3.5" fill="#fff"/>`).join("");
+  svg.innerHTML = `<path d="${line}" fill="none" stroke="#fff" stroke-width="2"/>${dots.replaceAll("#e23b2b", "#fff")}`;
 }
 
 async function renderCompare() {
@@ -630,10 +617,218 @@ document.addEventListener("change", onInput);
 
 // Android back: close modal first
 document.addEventListener("backbutton", (e) => {
-  if ($("exModal").classList.contains("show")) {
+  if ($("exModal") && $("exModal").classList.contains("show")) {
     e.preventDefault();
     $("exModal").classList.remove("show");
   }
 }, false);
+
+const DAY_NAMES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const SETUP_MEASURES = [
+  ["cuello", "Cuello"], ["pecho", "Pecho"], ["cintura", "Cintura"],
+  ["cadera", "Cadera"], ["brazo", "Brazo"], ["muslo", "Muslo"],
+];
+
+function needsSetup() {
+  if (S.onboarded === true) return false;
+  if (S.onboarded === false) return true;
+  if (S.name || Object.keys(S.logs || {}).length) {
+    S.onboarded = true;
+    save();
+    return false;
+  }
+  return true;
+}
+
+function blankRoutine() {
+  return DAY_NAMES.map((title) => ({ title, focus: "", rest: false, exercises: [] }));
+}
+
+function renderSetup() {
+  document.body.classList.add("setup");
+  if (!Array.isArray(S.routine) || S.routine.length !== 7) S.routine = blankRoutine();
+  const step = S.setupStep || 1;
+  const titles = ["Tu nombre", "Tu cuerpo", "Tus fotos", "Arma tu semana"];
+  $("setupTitle").textContent = titles[step - 1] || "Listo";
+  $("setupLead").textContent = "Sin cuenta y sin anuncios. Se guarda solo en este teléfono.";
+  const box = $("setupBody");
+  if (step === 1) {
+    box.innerHTML = `<section class="card">
+      <label>Nombre<input id="suName" value="${esc(S.name)}" placeholder="Cómo te llamas"></label>
+      <label>Fecha de inicio<input id="suDate" type="date" value="${esc(S.startDate)}"></label>
+      <p></p><button type="button" class="primary" id="suNext">Siguiente</button>
+    </section>`;
+  } else if (step === 2) {
+    const m = (S.months["1"] && S.months["1"].measures) || {};
+    box.innerHTML = `<section class="card"><div class="grid2">
+      <label>Altura (cm)<input id="suHeight" inputmode="decimal" value="${esc(S.height)}" placeholder="175"></label>
+      <label>Peso (kg)<input id="suWeight" inputmode="decimal" value="${esc(S.bodyWeight)}" placeholder="80"></label>
+      ${SETUP_MEASURES.map(([id, label]) => `<label>${label} (cm)<input data-su-m="${id}" inputmode="decimal" value="${esc(m[id] || "")}"></label>`).join("")}
+    </div><p></p><button type="button" class="primary" id="suNext">Siguiente</button>
+    <button type="button" class="quiet" id="suBack">Atrás</button></section>`;
+  } else if (step === 3) {
+    box.innerHTML = `<section class="card"><p class="muted">Frente, lado y espalda. Puedes saltarlas y ponerlas después en Cuerpo.</p>
+      <div class="photos">
+        <label class="photo"><b>Frente</b><input type="file" accept="image/*" data-su-photo="frente"></label>
+        <label class="photo"><b>Lado</b><input type="file" accept="image/*" data-su-photo="perfil"></label>
+        <label class="photo"><b>Espalda</b><input type="file" accept="image/*" data-su-photo="espalda"></label>
+      </div>
+      <p></p><button type="button" class="primary" id="suNext">Siguiente</button>
+      <button type="button" class="quiet" id="suBack">Atrás</button></section>`;
+  } else {
+    box.innerHTML = `<p class="muted">La app no trae ejercicios. Arma cada día: qué es (empuje, jalón…) o márcalo descanso. Luego el nombre y las repeticiones.</p>` +
+      S.routine.map((d, i) => `<section class="card">
+        <div class="exhead"><div style="flex:1"><b>${esc(d.title)}</b>
+          <input data-su-focus="${i}" value="${esc(d.focus)}" placeholder="Ej. Empuje" ${d.rest ? "disabled" : ""}></div>
+          <button type="button" class="ghost" data-su-rest="${i}">${d.rest ? "Descanso" : "Entreno"}</button></div>
+        ${d.rest ? `<p class="muted">Día de descanso.</p>` : `
+          ${(d.exercises || []).map((ex, j) => `<div class="grid2" style="margin-top:8px">
+            <input data-su-ex="${i}" data-j="${j}" data-f="name" value="${esc(ex.name)}" placeholder="Ejercicio">
+            <input data-su-ex="${i}" data-j="${j}" data-f="reps" value="${esc(ex.reps)}" placeholder="Reps 8–10">
+          </div>`).join("")}
+          <p></p><button type="button" class="dash" data-su-add="${i}">Añadir ejercicio</button>`}
+      </section>`).join("") +
+      `<button type="button" class="heat" id="suDone">Empezar</button><button type="button" class="quiet" id="suBack">Atrás</button>`;
+  }
+}
+
+function grabSetup() {
+  const name = $("suName");
+  if (name) S.name = name.value.trim();
+  const date = $("suDate");
+  if (date) S.startDate = date.value;
+  const h = $("suHeight");
+  if (h) S.height = h.value.replace(/[^\d.,]/g, "");
+  const w = $("suWeight");
+  if (w) S.bodyWeight = w.value.replace(/[^\d.,]/g, "");
+  document.querySelectorAll("[data-su-m]").forEach((el) => {
+    S.months["1"] = S.months["1"] || { notes: "", measures: {} };
+    S.months["1"].measures[el.dataset.suM] = el.value.replace(/[^\d.,]/g, "");
+  });
+  document.querySelectorAll("[data-su-focus]").forEach((el) => {
+    const i = +el.dataset.suFocus;
+    if (S.routine[i]) S.routine[i].focus = el.value.trim();
+  });
+  document.querySelectorAll("[data-su-ex]").forEach((el) => {
+    const i = +el.dataset.suEx;
+    const j = +el.dataset.j;
+    const ex = S.routine[i] && S.routine[i].exercises[j];
+    if (!ex) return;
+    if (el.dataset.f === "name") ex.name = el.value;
+    if (el.dataset.f === "reps") ex.reps = el.value;
+  });
+}
+
+function userHasRoutine() {
+  return Array.isArray(S.routine) && S.routine.some((d) => !d.rest && (d.exercises || []).some((ex) => (ex.name || "").trim()));
+}
+
+function renderEmptyHoy() {
+  $("weeks").innerHTML = "";
+  $("days").innerHTML = "";
+  $("hint").hidden = true;
+  $("sessionHead").innerHTML = `<div><p class="kicker">ProgressFitt</p><h2>Sin rutina</h2><p class="muted">No hay ejercicios hasta que agregues los tuyos.</p></div>`;
+  $("list").innerHTML = `<button type="button" class="primary" id="editRoutine">Agregar mi rutina</button>`;
+}
+
+function renderMyHoy() {
+  const days = S.routine;
+  if (S.day < 1 || S.day > 7) S.day = 1;
+  const d = days[S.day - 1];
+  $("weeks").innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const n = i + 1;
+    return `<button type="button" class="${n === S.week ? "on" : ""}" data-week="${n}">${n}</button>`;
+  }).join("");
+  $("days").innerHTML = days.map((day, i) =>
+    `<button type="button" class="${i + 1 === S.day ? "on" : ""}" data-day="${i + 1}">${day.rest ? "Off" : esc(day.title.slice(0, 3))}</button>`).join("");
+  $("hint").hidden = true;
+  if (d.rest) {
+    $("sessionHead").innerHTML = `<div><p class="kicker">${esc(d.title)}</p><h2>Descanso</h2><p class="muted">Hoy no hay series.</p></div><b class="pct">—</b>`;
+    $("list").innerHTML = `<section class="card"><p>Día de descanso.</p></section>`;
+    return;
+  }
+  const list = d.exercises || [];
+  let done = 0;
+  list.forEach((ex) => { if (S.logs[logKey(S.week, S.day, ex.id, 0)]?.kg) done++; });
+  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+  $("sessionHead").innerHTML = `<div><p class="kicker">${esc(d.title)}</p><h2>${esc(d.focus || "Entreno")}</h2><p class="muted">Semana ${S.week}</p></div><b class="pct">${pct}%</b><div class="bar"><span style="width:${pct}%"></span></div>`;
+  $("list").innerHTML = list.map((ex, idx) => {
+    const cur = S.logs[logKey(S.week, S.day, ex.id, 0)] || {};
+    const prev = S.week > 1 ? S.logs[logKey(S.week - 1, S.day, ex.id, 0)] : null;
+    const prevLine = prev?.kg ? `<p class="prev">Semana pasada: ${esc(prev.kg)} kg × ${esc(prev.reps || "?")}</p>` : "";
+    return `<article class="card"><div class="exhead"><span class="num">${String(idx + 1).padStart(2, "0")}</span><div>
+      <p class="name">${esc(ex.name)}</p><p class="muted">Objetivo ${esc(ex.reps || "reps")}</p>${prevLine}</div></div>
+      <div class="cols"><span></span><span>Kg</span><span>Reps</span><span></span></div>
+      <div class="set"><span>1</span>
+        <input inputmode="decimal" placeholder="${esc(prev?.kg || "kg")}" value="${esc(cur.kg || "")}" data-log="${esc(ex.id)}" data-set="0" data-field="kg">
+        <input inputmode="decimal" placeholder="reps" value="${esc(cur.reps || "")}" data-log="${esc(ex.id)}" data-set="0" data-field="reps">
+        <em></em></div></article>`;
+  }).join("") || `<section class="card"><p class="muted">Este día no tiene ejercicios.</p></section>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.id === "editRoutine") {
+    S.onboarded = false;
+    S.setupStep = 4;
+    save();
+    render();
+    return;
+  }
+  if (!document.body.classList.contains("setup")) return;
+  if (t.id === "suNext" || t.id === "suDone" || t.id === "suBack" || t.dataset.suRest != null || t.dataset.suAdd != null) {
+    grabSetup();
+  }
+  if (t.dataset.suRest != null) {
+    const i = +t.dataset.suRest;
+    S.routine[i].rest = !S.routine[i].rest;
+    save();
+    renderSetup();
+    return;
+  }
+  if (t.dataset.suAdd != null) {
+    const i = +t.dataset.suAdd;
+    S.routine[i].exercises.push({ id: "u" + Date.now().toString(36), name: "", reps: "" });
+    save();
+    renderSetup();
+    return;
+  }
+  if (t.id === "suBack") {
+    S.setupStep = Math.max(1, (S.setupStep || 1) - 1);
+    save();
+    renderSetup();
+    return;
+  }
+  if (t.id === "suNext") {
+    if ((S.setupStep || 1) === 1 && !S.name) { toast("Escribe tu nombre"); return; }
+    if ((S.setupStep || 1) === 2 && S.bodyWeight) S.weeklyWeight["1"] = S.bodyWeight;
+    S.setupStep = Math.min(4, (S.setupStep || 1) + 1);
+    save();
+    renderSetup();
+    return;
+  }
+  if (t.id === "suDone") {
+    S.routine.forEach((d) => {
+      d.exercises = (d.exercises || []).filter((ex) => (ex.name || "").trim());
+    });
+    if (S.bodyWeight) S.weeklyWeight["1"] = S.bodyWeight;
+    S.onboarded = true;
+    S.day = 1;
+    S.view = "hoy";
+    save();
+    render();
+  }
+}, true);
+
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (!el.dataset || !el.dataset.suPhoto) return;
+  const file = el.files && el.files[0];
+  el.value = "";
+  if (!file) return;
+  const kind = el.dataset.suPhoto;
+  compress(file).then((blob) => savePhoto("1:" + kind, blob)).then(() => toast("Foto guardada en el teléfono"));
+}, true);
 
 render();

@@ -109,7 +109,7 @@ let S = {
   week: 1, day: 1, view: "hoy", month: 1, name: "", startDate: "",
   logs: {}, renames: {}, hidden: [], extras: {}, extraSets: {},
   weeklyWeight: {}, months: {}, hint: true, restSecs: 90,
-  onboarded: null, height: "", bodyWeight: "", routine: null, setupStep: 1,
+  accent: "rojo", onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1,
 };
 try {
   const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || "{}";
@@ -118,6 +118,40 @@ try {
 
 let timerId = null;
 let timerLeft = 0;
+const ACCENTS = {
+  rojo: ["Rojo", "#E5202E", "#FF3B47", "#fff", "#4a0a12"],
+  naranja: ["Naranja", "#F26A1B", "#FF8A3D", "#000", "#4a2108"],
+  amarillo: ["Amarillo", "#FFC400", "#FFD43B", "#000", "#4a3a05"],
+  verde: ["Verde", "#22C55E", "#4ADE80", "#000", "#0b3a1c"],
+  azul: ["Azul", "#2563EB", "#5B9BFF", "#fff", "#0a1f4a"],
+  morado: ["Morado", "#7C3AED", "#A78BFA", "#fff", "#2a0f5a"],
+  rosado: ["Rosado", "#EC4899", "#F472B6", "#000", "#4a0a2e"],
+};
+function applyAccent() {
+  const a = ACCENTS[S.accent] || ACCENTS.rojo;
+  const st = document.documentElement.style;
+  st.setProperty("--acc", a[1]); st.setProperty("--acc-t", a[2]);
+  st.setProperty("--acc-i", a[3]); st.setProperty("--glow", a[4]);
+}
+function renderSwatches() {
+  const el = $("swatches");
+  if (!el) return;
+  el.innerHTML = Object.entries(ACCENTS).map(([k, a]) => `<button type="button" class="sw${k === (S.accent || "rojo") ? " on" : ""}" data-acc="${k}" style="background:${a[1]}" aria-label="${a[0]}" title="${a[0]}"></button>`).join("");
+}
+let remindShown = false;
+function dayStr(d = new Date()) { return d.toLocaleDateString("sv-SE"); }
+function daysBetween(a, b) { return Math.floor((new Date(b) - new Date(a)) / 864e5); }
+function maybeRemind() {
+  if (remindShown || !S.onboarded) return;
+  remindShown = true;
+  const today = dayStr();
+  if (!S.lastCheckin) { S.lastCheckin = today; save(); return; }
+  if (S.snoozeUntil && today < S.snoozeUntil) return;
+  const n = daysBetween(S.lastCheckin, today);
+  if (n < 30) return;
+  $("remindText").textContent = "Han pasado " + n + " días desde tu última medición. Actualiza peso, medidas y fotos para ver tu avance.";
+  $("remindModal").classList.add("show");
+}
 
 function save() {
   const { view, month, ...rest } = S;
@@ -184,6 +218,7 @@ function phaseNote(w) {
 function render() {
   if (needsSetup()) { renderSetup(); return; }
   document.body.classList.remove("setup");
+  maybeRemind();
   const w = S.week;
   const block = blockOf(w);
   const [plabel, pnote] = phaseNote(w);
@@ -196,6 +231,7 @@ function render() {
   if (S.view === "pdf") renderPdf();
   if (S.view === "mas") {
     $("restSecs").value = S.restSecs || 90;
+    renderSwatches();
   }
 }
 
@@ -423,6 +459,18 @@ function importBackupFile(file) {
 function onClick(e) {
   const t = e.target.closest("button");
   if (!t) return;
+  if (t.id === "remindNow") {
+    $("remindModal").classList.remove("show");
+    const done = Object.keys(S.months).filter((k) => Object.values((S.months[k] || {}).measures || {}).some(Boolean)).map(Number);
+    S.month = Math.min(3, (done.length ? Math.max(...done) : 0) + 1);
+    S.lastCheckin = dayStr(); S.snoozeUntil = ""; S.view = "cuerpo"; save(); render(); return;
+  }
+  if (t.id === "remindLater") {
+    const d = new Date(); d.setDate(d.getDate() + 3);
+    S.snoozeUntil = dayStr(d); save(); $("remindModal").classList.remove("show"); return;
+  }
+  if (t.dataset.acc) { S.accent = t.dataset.acc; save(); applyAccent(); renderSwatches(); return; }
+  if (t.id === "navAdd") { S.view = "hoy"; render(); const b = $("addEx"); if (b) b.click(); return; }
   if (t.dataset.view) { S.view = t.dataset.view; render(); return; }
   if (t.dataset.week) { S.week = +t.dataset.week; save(); render(); return; }
   if (t.dataset.day) { S.day = +t.dataset.day; save(); render(); return; }
@@ -831,4 +879,5 @@ document.addEventListener("change", (e) => {
   compress(file).then((blob) => savePhoto("1:" + kind, blob)).then(() => toast("Foto guardada en el teléfono"));
 }, true);
 
+applyAccent();
 render();

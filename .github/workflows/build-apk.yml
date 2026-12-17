@@ -15,8 +15,25 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
       - run: npm install
       - run: npx cap add android
+      - name: Poner el logo en el icono de Android
+        run: |
+          set -e
+          SRC=www/icon-512.png
+          test -f "$SRC"
+          for pair in "mipmap-mdpi 48" "mipmap-hdpi 72" "mipmap-xhdpi 96" "mipmap-xxhdpi 144" "mipmap-xxxhdpi 192"; do
+            dir="android/app/src/main/res/${pair%% *}"
+            size="${pair##* }"
+            mkdir -p "$dir"
+            convert "$SRC" -resize ${size}x${size} "$dir/ic_launcher.png"
+            convert "$SRC" -resize ${size}x${size} "$dir/ic_launcher_round.png"
+            convert "$SRC" -resize ${size}x${size} "$dir/ic_launcher_foreground.png"
+          done
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
+                android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml \
+                android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4

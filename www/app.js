@@ -225,13 +225,14 @@ function render() {
   $("weekNum").textContent = w;
   $("who").textContent = S.name || "ProgressFitt";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === S.view));
-  ["hoy", "cuerpo", "pdf", "mas"].forEach((id) => { $(id).hidden = S.view !== id; });
+  ["hoy", "cuerpo", "mas"].forEach((id) => { $(id).hidden = S.view !== id; });
   if (S.view === "hoy") renderHoy();
   if (S.view === "cuerpo") renderBody();
-  if (S.view === "pdf") renderPdf();
   if (S.view === "mas") {
     $("restSecs").value = S.restSecs || 90;
     renderSwatches();
+    $("pdfName").value = S.name || "";
+    $("pdfDate").value = S.startDate || "";
   }
 }
 
@@ -470,7 +471,6 @@ function onClick(e) {
     S.snoozeUntil = dayStr(d); save(); $("remindModal").classList.remove("show"); return;
   }
   if (t.dataset.acc) { S.accent = t.dataset.acc; save(); applyAccent(); renderSwatches(); return; }
-  if (t.id === "navAdd") { S.view = "hoy"; render(); const b = $("addEx"); if (b) b.click(); return; }
   if (t.dataset.view) { S.view = t.dataset.view; render(); return; }
   if (t.dataset.week) { S.week = +t.dataset.week; save(); render(); return; }
   if (t.dataset.day) { S.day = +t.dataset.day; save(); render(); return; }

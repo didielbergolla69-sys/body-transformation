@@ -110,16 +110,16 @@ input,textarea,select,.set input{background:rgba(255,255,255,.07);border-radius:
 #sessionHead .bar{background:rgba(255,255,255,.14)}
 .name{text-transform:none}
 nav{display:flex;gap:10px;align-items:center;background:transparent;border:0;padding:0 14px max(14px,env(safe-area-inset-bottom))}
-nav .pill,#navAdd{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+nav .pill{background:rgba(22,22,22,.94);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 nav .pill{flex:1;display:flex;gap:4px;padding:6px;height:68px;border-radius:34px}
 nav .pill button{flex:1;height:54px;border-radius:28px;color:rgba(255,255,255,.75)}
 nav .pill button.on{background:rgba(255,255,255,.16);color:var(--acc-t)}
-#navAdd{width:68px;height:68px;border-radius:50%;color:#fff;font-size:30px;flex:none}
 #timerBar{background:var(--acc);color:var(--acc-i);border-radius:30px;bottom:96px}
 #timerBar button{background:rgba(0,0,0,.3)}
 .toast{bottom:104px}
 .modal .box{background:rgba(18,18,18,.92);border:1px solid var(--acc);border-radius:30px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .modal{align-items:center}
+#sheet{display:none!important}
 .sw{width:44px;height:44px;min-width:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
 .sw.on{border:3px solid #fff}
 #swatches{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
@@ -196,23 +196,7 @@ nav .pill button.on{background:rgba(255,255,255,.16);color:var(--acc-t)}
   <label>Notas del mes<textarea id="notes" rows="3" placeholder="Sueño, hambre, cómo te queda la ropa"></textarea></label>
 </section>
 
-<section id="pdf" hidden>
-  <div class="no-print">
-    <p class="kicker">Informe</p>
-    <h2>Tu PDF</h2>
-    <p class="muted">En Android se genera un archivo HTML para compartir o guardar. También puedes exportar un respaldo JSON.</p>
-    <label>Nombre<input id="pdfName" placeholder="Tu nombre"></label>
-    <label>Inicio semana 1<input id="pdfDate" type="date"></label>
-    <p></p>
-    <button type="button" class="heat" id="print">Compartir / guardar informe</button>
-    <p></p>
-    <button type="button" class="primary" id="exportBackup">Exportar copia de seguridad</button>
-    <p></p>
-    <button type="button" class="ghost" id="importBackup" style="width:100%">Importar copia de seguridad</button>
-    <input type="file" id="importFile" accept="application/json,.json" hidden>
-  </div>
-  <article id="sheet"></article>
-</section>
+<article id="sheet" hidden></article>
 
 <section id="mas" hidden>
   <p class="kicker">Ajustes</p>
@@ -232,10 +216,19 @@ nav .pill button.on{background:rgba(255,255,255,.16);color:var(--acc-t)}
     <button type="button" class="ghost" id="resetPlan" style="width:100%">Restaurar nombres del plan base</button>
   </section>
   <section class="card">
+    <h3>Informe</h3>
+    <p class="muted">Genera un archivo para compartir o guardar tu avance.</p>
+    <label>Nombre<input id="pdfName" placeholder="Tu nombre"></label>
+    <label>Inicio semana 1<input id="pdfDate" type="date"></label>
+    <p></p>
+    <button type="button" class="heat" id="print">Compartir / guardar informe</button>
+  </section>
+  <section class="card">
     <h3>Datos</h3>
     <button type="button" class="primary" id="exportBackup2">Exportar backup JSON</button>
     <p></p>
     <button type="button" class="ghost" id="importBackup2" style="width:100%">Importar backup</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
   </section>
   <section class="card">
     <h3>ProgressFitt</h3>
@@ -273,10 +266,8 @@ nav .pill button.on{background:rgba(255,255,255,.16);color:var(--acc-t)}
   <div class="pill">
   <button type="button" data-view="hoy" class="on">Hoy</button>
   <button type="button" data-view="cuerpo">Cuerpo</button>
-  <button type="button" data-view="pdf">Informe</button>
   <button type="button" data-view="mas">Más</button>
   </div>
-  <button type="button" id="navAdd" aria-label="Añadir ejercicio">+</button>
 </nav>
 <div class="modal" id="remindModal">
   <div class="box">

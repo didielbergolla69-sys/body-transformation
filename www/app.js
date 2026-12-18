@@ -109,7 +109,7 @@ let S = {
   week: 1, day: 1, view: "hoy", month: 1, name: "", startDate: "",
   logs: {}, renames: {}, hidden: [], extras: {}, extraSets: {},
   weeklyWeight: {}, months: {}, hint: true, restSecs: 90,
-  accent: "rojo", onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1,
+  accent: "rojo", done: {}, altOn: {}, gymOn: true, gymTime: "18:00", notifTimer: true, permAsked: false, onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1,
 };
 try {
   const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || "{}";
@@ -118,6 +118,46 @@ try {
 
 let timerId = null;
 let timerLeft = 0;
+let timerEnd = 0;
+let lastGymSig = "";
+const LN = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+async function askNotifPerm() {
+  const ln = LN();
+  if (!ln) return false;
+  try {
+    let p = await ln.checkPermissions();
+    if (p.display !== "granted") p = await ln.requestPermissions();
+    return p.display === "granted";
+  } catch (e) { return false; }
+}
+async function scheduleGym() {
+  const ln = LN();
+  if (!ln) return;
+  try {
+    await ln.cancel({ notifications: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 100 + n })) });
+    if (!S.gymOn || !Array.isArray(S.routine)) return;
+    const [h, m] = (S.gymTime || "18:00").split(":").map(Number);
+    const list = [];
+    S.routine.forEach((d, i) => {
+      if (d.rest) return;
+      list.push({ id: 101 + i, title: "Hora de entrenar", body: "Hoy toca " + ((d.focus || d.title) || "entrenar") + ". ¡Vamos!", schedule: { on: { weekday: ((i + 1) % 7) + 1, hour: h, minute: m }, allowWhileIdle: true } });
+    });
+    if (list.length) await ln.schedule({ notifications: list });
+  } catch (e) {}
+}
+function renderAvisos() {
+  if (!$("tgTimer")) return;
+  $("tgTimer").textContent = "Aviso del cronómetro (solo si sales de la app): " + (S.notifTimer !== false ? "Sí" : "No");
+  $("tgGym").textContent = "Recordarme ir al gym: " + (S.gymOn ? "Sí" : "No");
+  $("gymTime").value = S.gymTime || "18:00";
+}
+function weekDots() {
+  const L = ["L", "M", "X", "J", "V", "S", "D"];
+  return '<div class="dots">' + S.routine.map((d, i) => {
+    const st = d.rest ? "rest" : (S.done[S.week + ":" + (i + 1)] ? "done" : "todo");
+    return '<div class="dot ' + st + (i + 1 === S.day ? " cur" : "") + '"><b>' + L[i] + '</b><i></i></div>';
+  }).join("") + "</div>";
+}
 const ACCENTS = {
   rojo: ["Rojo", "#E5202E", "#FF3B47", "#fff", "#4a0a12"],
   naranja: ["Naranja", "#F26A1B", "#FF8A3D", "#000", "#4a2108"],
@@ -219,6 +259,9 @@ function render() {
   if (needsSetup()) { renderSetup(); return; }
   document.body.classList.remove("setup");
   maybeRemind();
+  if (!S.permAsked) { S.permAsked = true; save(); setTimeout(() => askNotifPerm().then(scheduleGym), 3300); }
+  const gsig = JSON.stringify([S.gymOn, S.gymTime, (S.routine || []).map((d) => (d.rest ? 0 : 1))]);
+  if (gsig !== lastGymSig) { lastGymSig = gsig; scheduleGym(); }
   const w = S.week;
   const block = blockOf(w);
   const [plabel, pnote] = phaseNote(w);
@@ -231,6 +274,7 @@ function render() {
   if (S.view === "mas") {
     $("restSecs").value = S.restSecs || 90;
     renderSwatches();
+    renderAvisos();
     $("pdfName").value = S.name || "";
     $("pdfDate").value = S.startDate || "";
   }
@@ -360,6 +404,7 @@ function renderPdf() {
 function startTimer() {
   const secs = Math.max(15, parseInt(S.restSecs, 10) || 90);
   timerLeft = secs;
+  timerEnd = Date.now() + secs * 1000;
   $("timerBar").classList.add("show");
   tickTimer();
   clearInterval(timerId);
@@ -470,6 +515,15 @@ function onClick(e) {
     const d = new Date(); d.setDate(d.getDate() + 3);
     S.snoozeUntil = dayStr(d); save(); $("remindModal").classList.remove("show"); return;
   }
+  if (t.dataset.var) { S.altOn[S.week + ":" + S.day + ":" + t.dataset.var] = t.dataset.v === "1"; save(); render(); return; }
+  if (t.dataset.finish) {
+    const k = S.week + ":" + S.day;
+    if (S.done[k]) delete S.done[k]; else { S.done[k] = dayStr(); toast("¡Entreno marcado!"); try { navigator.vibrate?.(80); } catch (e) {} }
+    save(); render(); return;
+  }
+  if (t.id === "tgTimer") { S.notifTimer = S.notifTimer === false; save(); renderAvisos(); return; }
+  if (t.id === "tgGym") { S.gymOn = !S.gymOn; save(); renderAvisos(); askNotifPerm().then(scheduleGym); return; }
+  if (t.id === "askPerm") { askNotifPerm().then((ok) => { toast(ok ? "Notificaciones activadas" : "Permiso no concedido"); scheduleGym(); }); return; }
   if (t.dataset.acc) { S.accent = t.dataset.acc; save(); applyAccent(); renderSwatches(); return; }
   if (t.dataset.view) { S.view = t.dataset.view; render(); return; }
   if (t.dataset.week) { S.week = +t.dataset.week; save(); render(); return; }
@@ -589,6 +643,7 @@ function onInput(e) {
     S.months[m].notes = el.value;
     save(); return;
   }
+  if (el.id === "gymTime") { S.gymTime = el.value || "18:00"; save(); scheduleGym(); return; }
   if (el.id === "pdfName") { S.name = el.value; save(); $("who").textContent = S.name || "ProgressFitt"; return; }
   if (el.id === "pdfDate") { S.startDate = el.value; save(); return; }
   if (el.id === "restSecs") { S.restSecs = Math.max(15, parseInt(el.value, 10) || 90); save(); return; }
@@ -733,7 +788,7 @@ function renderSetup() {
           ${(d.exercises || []).map((ex, j) => `<div class="grid2" style="margin-top:8px">
             <input data-su-ex="${i}" data-j="${j}" data-f="name" value="${esc(ex.name)}" placeholder="Ejercicio">
             <input data-su-ex="${i}" data-j="${j}" data-f="reps" value="${esc(ex.reps)}" placeholder="Reps 8–10">
-          </div>`).join("")}
+          </div><input data-su-ex="${i}" data-j="${j}" data-f="alt" value="${esc(ex.alt || "")}" placeholder="Alternativa (opcional)" style="margin-top:6px">`).join("")}
           <p></p><button type="button" class="dash" data-su-add="${i}">Añadir ejercicio</button>`}
       </section>`).join("") +
       `<button type="button" class="heat" id="suDone">Empezar</button><button type="button" class="quiet" id="suBack">Atrás</button>`;
@@ -764,6 +819,7 @@ function grabSetup() {
     if (!ex) return;
     if (el.dataset.f === "name") ex.name = el.value;
     if (el.dataset.f === "reps") ex.reps = el.value;
+    if (el.dataset.f === "alt") ex.alt = el.value;
   });
 }
 
@@ -792,26 +848,36 @@ function renderMyHoy() {
   $("hint").hidden = true;
   if (d.rest) {
     $("sessionHead").innerHTML = `<div><p class="kicker">${esc(d.title)}</p><h2>Descanso</h2><p class="muted">Hoy no hay series.</p></div><b class="pct">—</b>`;
-    $("list").innerHTML = `<section class="card"><p>Día de descanso.</p></section>`;
+    $("list").innerHTML = weekDots() + `<section class="restbox"><svg class="moon" viewBox="0 0 120 120" aria-hidden="true"><mask id="mm"><rect width="120" height="120" fill="#fff"/><circle cx="80" cy="46" r="40" fill="#000"/></mask><circle cx="52" cy="66" r="44" mask="url(#mm)" fill="currentColor"/><text x="86" y="40" font-size="26" font-weight="800" fill="currentColor">z</text><text x="104" y="22" font-size="16" font-weight="800" fill="currentColor">z</text></svg><h3>Descansa</h3><p class="muted">Toma mucho agua y come bien.</p></section>`;
     return;
   }
   const list = d.exercises || [];
+  const variant = (ex) => {
+    const alt = (ex.alt || "").trim();
+    const on = !!alt && !!S.altOn[S.week + ":" + S.day + ":" + ex.id];
+    return { alt, on, vid: on ? ex.id + "~alt" : ex.id, vname: on ? alt : ex.name };
+  };
   let done = 0;
-  list.forEach((ex) => { if (S.logs[logKey(S.week, S.day, ex.id, 0)]?.kg) done++; });
+  list.forEach((ex) => { if (S.logs[logKey(S.week, S.day, variant(ex).vid, 0)]?.kg) done++; });
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
   $("sessionHead").innerHTML = `<div><p class="kicker">${esc(d.title)}</p><h2>${esc(d.focus || "Entreno")}</h2><p class="muted">Semana ${S.week}</p></div><b class="pct">${pct}%</b><div class="bar"><span style="width:${pct}%"></span></div>`;
-  $("list").innerHTML = list.map((ex, idx) => {
-    const cur = S.logs[logKey(S.week, S.day, ex.id, 0)] || {};
-    const prev = S.week > 1 ? S.logs[logKey(S.week - 1, S.day, ex.id, 0)] : null;
+  const cards = list.map((ex, idx) => {
+    const v = variant(ex);
+    const cur = S.logs[logKey(S.week, S.day, v.vid, 0)] || {};
+    const prev = S.week > 1 ? S.logs[logKey(S.week - 1, S.day, v.vid, 0)] : null;
     const prevLine = prev?.kg ? `<p class="prev">Semana pasada: ${esc(prev.kg)} kg × ${esc(prev.reps || "?")}</p>` : "";
+    const pills = v.alt ? `<div class="vars"><button type="button" class="${v.on ? "" : "on"}" data-var="${esc(ex.id)}" data-v="0">Principal</button><button type="button" class="${v.on ? "on" : ""}" data-var="${esc(ex.id)}" data-v="1">Alternativa</button></div>` : "";
     return `<article class="card"><div class="exhead"><span class="num">${String(idx + 1).padStart(2, "0")}</span><div>
-      <p class="name">${esc(ex.name)}</p><p class="muted">Objetivo ${esc(ex.reps || "reps")}</p>${prevLine}</div></div>
+      <p class="name">${esc(v.vname)}</p><p class="muted">Objetivo ${esc(ex.reps || "reps")}</p>${prevLine}</div></div>${pills}
       <div class="cols"><span></span><span>Kg</span><span>Reps</span><span></span></div>
       <div class="set"><span>1</span>
-        <input inputmode="decimal" placeholder="${esc(prev?.kg || "kg")}" value="${esc(cur.kg || "")}" data-log="${esc(ex.id)}" data-set="0" data-field="kg">
-        <input inputmode="decimal" placeholder="reps" value="${esc(cur.reps || "")}" data-log="${esc(ex.id)}" data-set="0" data-field="reps">
+        <input inputmode="decimal" placeholder="${esc(prev?.kg || "kg")}" value="${esc(cur.kg || "")}" data-log="${esc(v.vid)}" data-set="0" data-field="kg">
+        <input inputmode="decimal" placeholder="reps" value="${esc(cur.reps || "")}" data-log="${esc(v.vid)}" data-set="0" data-field="reps">
         <em></em></div></article>`;
   }).join("") || `<section class="card"><p class="muted">Este día no tiene ejercicios.</p></section>`;
+  const isDone = !!S.done[S.week + ":" + S.day];
+  const fin = list.length ? `<button type="button" class="${isDone ? "ghost" : "heat"} finish" data-finish="1">${isDone ? "Entrenado ✓ (tocar para deshacer)" : "Terminé la rutina"}</button>` : "";
+  $("list").innerHTML = weekDots() + cards + fin;
 }
 
 document.addEventListener("click", (e) => {
@@ -879,6 +945,18 @@ document.addEventListener("change", (e) => {
   compress(file).then((blob) => savePhoto("1:" + kind, blob)).then(() => toast("Foto guardada en el teléfono"));
 }, true);
 
+if (Array.isArray(S.routine)) S.day = ((new Date().getDay() + 6) % 7) + 1;
+document.addEventListener("visibilitychange", () => {
+  const ln = LN();
+  if (document.hidden) {
+    if (ln && S.notifTimer !== false && timerId) {
+      ln.schedule({ notifications: [{ id: 1, title: "Descanso listo", body: "Es hora de tu siguiente serie.", schedule: { at: new Date(timerEnd), allowWhileIdle: true } }] }).catch(() => {});
+    }
+  } else {
+    if (ln) ln.cancel({ notifications: [{ id: 1 }] }).catch(() => {});
+    if (timerId) { timerLeft = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000)); tickTimer(); }
+  }
+});
 applyAccent();
 render();
 

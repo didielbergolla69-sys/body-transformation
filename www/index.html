@@ -123,6 +123,26 @@ nav .pill button.on{background:rgba(255,255,255,.16);color:var(--acc-t)}
 .sw{width:44px;height:44px;min-width:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
 .sw.on{border:3px solid #fff}
 #swatches{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+button{transition:transform .12s ease,filter .15s ease,background-color .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.95);filter:brightness(1.2)}
+.heat,.primary{box-shadow:0 6px 18px -8px var(--acc)}
+.card{animation:cardIn .35s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}}
+.vars{display:flex;gap:6px;margin:8px 0}
+.vars button{flex:1;height:34px;border-radius:17px;font-size:13px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+.vars button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-i)}
+.dots{display:flex;justify-content:space-between;gap:6px;padding:4px 2px 10px}
+.dot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.65)}
+.dot i{width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px}
+.dot.cur b{color:#fff}
+.dot.done i{background:var(--acc);border-color:var(--acc);color:var(--acc-i)}
+.dot.done i::before{content:"\2713";font-weight:800}
+.dot.rest i::before{content:"\263E"}
+.restbox{text-align:center;padding:26px 16px 12px}
+.moon{width:190px;height:190px;color:var(--acc);opacity:.22;display:block;margin:0 auto}
+.restbox h3{margin:10px 0 4px;font-size:26px}
+.finish{width:100%;margin-top:10px}
+@media (prefers-reduced-motion:reduce){button,.card{transition:none;animation:none}}
 #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;background:#000 radial-gradient(circle at 90% 100%,var(--glow) 0,#000 60%);transition:opacity .45s ease}
 #splash.out{opacity:0;pointer-events:none}
 .sp-word{font-size:40px;font-weight:800;letter-spacing:-.02em;color:#fff;opacity:0;transform:translateY(14px);animation:spUp .7s ease .1s forwards}
@@ -214,6 +234,16 @@ nav .pill button.on{background:rgba(255,255,255,.16);color:var(--acc-t)}
     </label>
     <p></p>
     <button type="button" class="ghost" id="resetPlan" style="width:100%">Restaurar nombres del plan base</button>
+  </section>
+  <section class="card">
+    <h3>Avisos</h3>
+    <p class="muted">Notificaciones del teléfono.</p>
+    <button type="button" class="ghost" id="tgTimer" style="width:100%"></button>
+    <p></p>
+    <button type="button" class="ghost" id="tgGym" style="width:100%"></button>
+    <label>Hora del recordatorio<input id="gymTime" type="time" value="18:00"></label>
+    <p></p>
+    <button type="button" class="ghost" id="askPerm" style="width:100%">Permitir notificaciones</button>
   </section>
   <section class="card">
     <h3>Informe</h3>

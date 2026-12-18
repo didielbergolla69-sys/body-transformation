@@ -123,9 +123,25 @@ nav .pill button.on{background:rgba(255,255,255,.16);color:var(--acc-t)}
 .sw{width:44px;height:44px;min-width:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
 .sw.on{border:3px solid #fff}
 #swatches{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;background:#000 radial-gradient(circle at 90% 100%,var(--glow) 0,#000 60%);transition:opacity .45s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sp-word{font-size:40px;font-weight:800;letter-spacing:-.02em;color:#fff;opacity:0;transform:translateY(14px);animation:spUp .7s ease .1s forwards}
+.sp-word b{color:var(--acc-t);font-weight:800}
+.sp-chart{width:220px;height:auto;overflow:visible}
+.sp-line{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:240;stroke-dashoffset:240;animation:spDraw 1.2s ease-out .7s forwards}
+.sp-dot{fill:#fff;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:spPop .35s ease-out 1.85s forwards}
+@keyframes spUp{to{opacity:1;transform:none}}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spPop{to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.sp-word,.sp-line,.sp-dot{animation-duration:.01s;animation-delay:0s}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="sp-word">Progress<b>Fitt</b></div>
+  <svg class="sp-chart" viewBox="0 0 240 90"><polyline class="sp-line" points="10,78 60,52 90,64 160,22 220,10"/><circle class="sp-dot" cx="220" cy="10" r="8"/></svg>
+</div>
+
 <header>
   <div><p class="kicker" id="who">ProgressFitt</p><h1>ProgressFitt</h1></div>
   <div id="weekNum">1</div>

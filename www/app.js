@@ -881,3 +881,12 @@ document.addEventListener("change", (e) => {
 
 applyAccent();
 render();
+
+(function () {
+  const sp = document.getElementById("splash");
+  if (!sp) return;
+  const close = () => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); };
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(close, reduce ? 900 : 2800);
+  sp.addEventListener("click", close);
+})();

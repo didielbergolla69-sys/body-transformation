@@ -281,6 +281,15 @@ function phaseNote(w) {
   return ["Pico", "Las semanas más duras. Última serie al fallo."];
 }
 
+function renderPhasePanel() {
+  const currentWeek=+S.week||1;
+  const phase=phaseOf(currentWeek), phaseNames={intro:"Entrada",base:"Base",sube:"Volumen +",sube2:"Volumen ++",pico:"Pico"};
+  const backupAge=S.lastBackupAt?daysBetween(S.lastBackupAt,dayStr()):999;
+  const backupNote=backupAge>=30?`<p class="backup-note">Consejo: exporta una copia de seguridad. Tu progreso se guarda en este teléfono.</p>`:`<p class="muted">Copia local${S.lastBackupAt?` · último backup ${S.lastBackupAt}`:" · recuerda exportar periódicamente"}.</p>`;
+  const panel=$("phasePanel");
+  if(panel) panel.innerHTML=`<div class="phase-summary"><b>${phaseNames[phase]||phase}</b><span class="tag">Semana ${currentWeek}</span></div><p class="muted">Programa continuo, sin límite de semanas. ${phaseNote(currentWeek)[1]}</p>${backupNote}`;
+}
+
 function render() {
   if (needsSetup()) { renderSetup(); return; }
   document.body.classList.remove("setup");
@@ -292,6 +301,7 @@ function render() {
   const block = blockOf(w);
   const [plabel, pnote] = phaseNote(w);
   $("weekNum").textContent = w;
+  renderPhasePanel();
   $("who").textContent = S.name || "ProgressFitt";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === S.view));
   ["hoy", "cuerpo", "rendimiento", "mas"].forEach((id) => { if ($(id)) $(id).hidden = S.view !== id; });
@@ -365,6 +375,15 @@ function renderBody() {
     if (url) { img.src = url; img.hidden = false; } else img.hidden = true;
   });
   renderCompare();
+  renderRecovery();
+}
+
+function renderRecovery() {
+  const r=S.recovery?.[dayStr()]||{};
+  ["recSleep","recEnergy","recSoreness","recMood","recNotes"].forEach((id,i)=>{const el=$(id);if(el && document.activeElement!==el)el.value=[r.sleep||"",r.energy||"",r.soreness||"",r.mood||"",r.notes||""][i];});
+  const allRec=Object.entries(S.recovery||{}).sort((a,b)=>b[0].localeCompare(a[0]));
+  const summary=$("recoverySummary");
+  if(summary) summary.textContent=allRec.length?`Último registro: ${allRec[0][0]} · energía ${allRec[0][1].energy||"—"}/5 · agujetas ${allRec[0][1].soreness||"—"}/5.`:"Todavía no has guardado registros de recuperación.";
 }
 
 function drawWeightChart() {
@@ -538,14 +557,6 @@ function renderPerformance() {
   const selected = exercises.find(x=>x.id===S.historyExercise);
   $("historyExerciseBtn").textContent = selected ? selected.name : "Selecciona un ejercicio de tu rutina";
   renderExerciseHistory(); renderLibrary(); renderProgressCharts(logs);
-  const r=S.recovery?.[dayStr()]||{};
-  ["recSleep","recEnergy","recSoreness","recMood","recNotes"].forEach((id,i)=>{const el=$(id);if(el && document.activeElement!==el)el.value=[r.sleep||"",r.energy||"",r.soreness||"",r.mood||"",r.notes||""][i];});
-  const allRec=Object.entries(S.recovery||{}).sort((a,b)=>b[0].localeCompare(a[0]));
-  $("recoverySummary").textContent=allRec.length?`Último registro: ${allRec[0][0]} · energía ${allRec[0][1].energy||"—"}/5 · agujetas ${allRec[0][1].soreness||"—"}/5.`:"Todavía no has guardado registros de recuperación.";
-  const phase=phaseOf(currentWeek), phaseNames={intro:"Entrada",base:"Base",sube:"Volumen +",sube2:"Volumen ++",pico:"Pico"};
-  const backupAge=S.lastBackupAt?daysBetween(S.lastBackupAt,dayStr()):999;
-  const backupNote=backupAge>=30?`<p class="backup-note">Consejo: exporta una copia de seguridad. Tu progreso se guarda en este teléfono.</p>`:`<p class="muted">Copia local${S.lastBackupAt?` · último backup ${S.lastBackupAt}`:" · recuerda exportar periódicamente"}.</p>`;
-  $("phasePanel").innerHTML=`<b>${phaseNames[phase]||phase}</b><p class="muted">Semana ${currentWeek} · programa continuo, sin límite de semanas. ${phaseNote(currentWeek)[1]}</p>${backupNote}`;
 }
 function renderExerciseHistory(){
   const id=S.historyExercise; if(!id){$("exerciseHistory").innerHTML=`<p class="muted">Añade ejercicios a tu rutina para crear tu historial personal.</p>`;return;}
@@ -719,7 +730,7 @@ function onClick(e) {
   if (t.dataset.week) { S.week = +t.dataset.week; S.month = monthOf(S.week); save(); render(); return; }
   if (t.dataset.day) { S.day = +t.dataset.day; save(); render(); return; }
   if (t.dataset.month) { S.month = +t.dataset.month; render(); return; }
-  if (t.id === "saveRecovery") { S.recovery = S.recovery || {}; S.recovery[dayStr()] = {sleep:$("recSleep").value,energy:$("recEnergy").value,soreness:$("recSoreness").value,mood:$("recMood").value,notes:$("recNotes").value}; save(); renderPerformance(); toast("Recuperación guardada"); return; }
+  if (t.id === "saveRecovery") { S.recovery = S.recovery || {}; S.recovery[dayStr()] = {sleep:$("recSleep").value,energy:$("recEnergy").value,soreness:$("recSoreness").value,mood:$("recMood").value,notes:$("recNotes").value}; save(); renderRecovery(); toast("Registro de recuperación guardado"); return; }
   if (t.id === "hideHint") { S.hint = false; save(); render(); return; }
   if (t.dataset.rename) {
     const block = blockOf(S.week);

@@ -93,6 +93,7 @@ nav button.on{background:#fff;color:#000}
   #sheet{border-radius:0}
 }
 
+.section-kicker{margin:18px 4px 8px;color:var(--acc-t);font-weight:800}.phase-summary{display:flex;align-items:center;justify-content:space-between;gap:10px}.phase-summary>b{font-size:19px;color:var(--acc-t)}
 .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .stat-tile{background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:18px;padding:12px;min-width:0}
 .stat-tile b{display:block;font-size:25px;line-height:1.2;color:var(--acc-t)}
@@ -229,6 +230,7 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
   <div class="row" id="weeks"></div>
   <div class="days" id="days"></div>
   <section class="card" id="sessionHead"></section>
+  <section class="card" id="phaseCard"><div class="kicker">Tu programa</div><div id="phasePanel"></div></section>
   <section class="card" id="hint">
     <b>Cómo anotarlo</b>
     <p class="muted">Solo series de trabajo. Al completar una serie arranca el descanso. Verás el peso de la semana anterior en verde.</p>
@@ -249,6 +251,15 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
     <svg class="chart" id="weightChart" viewBox="0 0 320 140" preserveAspectRatio="none"></svg>
   </section>
   <section class="card"><h3>Medidas</h3><div class="grid2" id="measures"></div><div id="measureChanges" class="mini-list" style="margin-top:10px"></div></section>
+  <section class="card" id="recoveryCard"><h3>Recuperación y fatiga</h3><p class="muted">Registra cómo te sientes. Es una referencia personal, no un diagnóstico ni una medición clínica.</p>
+    <div class="grid2">
+      <label>Sueño (horas)<input id="recSleep" inputmode="decimal" placeholder="8"></label>
+      <label>Energía (1–5)<select id="recEnergy"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Agujetas (1–5)<select id="recSoreness"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Motivación (1–5)<select id="recMood"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    </div><label>Notas<textarea id="recNotes" rows="2" placeholder="Cómo te encuentras hoy"></textarea></label>
+    <button type="button" class="heat" id="saveRecovery">Guardar registro de hoy</button><div id="recoverySummary" class="muted"></div>
+  </section>
   <section class="card"><h3>Fotos</h3>
     <div class="photos">
       <label class="photo" id="ph-frente"><img alt="" hidden><b>Frente</b><input type="file" accept="image/*" data-photo="frente"></label>
@@ -276,14 +287,16 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
 
 <section id="rendimiento" hidden>
   <p class="kicker">Análisis de entrenamiento</p><h2>Rendimiento</h2>
-  <p class="muted">Tu historial, volumen, récords y recuperación. Los cálculos usan los entrenamientos guardados en este teléfono.</p>
+  <p class="muted">Tu constancia, evolución, récords e historial. Los cálculos usan los entrenamientos guardados en este teléfono.</p>
   <section class="card streak-panel" id="streakPanel" aria-live="polite"></section>
   <div class="stat-grid" id="statTiles"></div>
+  <p class="kicker section-kicker">Constancia y evolución</p>
   <section class="card"><h3>Calendario de actividad</h3><p class="muted">Últimos 28 días</p><div class="calendar" id="activityCalendar"></div><p class="muted" id="calendarSummary"></p></section>
   <section class="card"><h3>Progreso inteligente</h3><div id="performanceInsights" class="insights"><p class="muted">Tus mejoras aparecerán cuando registres varias sesiones.</p></div></section>
   <section class="card"><h3>Volumen de entrenamiento</h3><p class="muted">Trabajo total registrado por semana (kg × repeticiones).</p><div id="volumeChart"></div></section>
   <section class="card"><h3 id="strengthChartLabel">Fuerza estimada por ejercicio</h3><p class="muted">Estimación orientativa basada en tus mejores series; no es una medición directa de fuerza máxima.</p><div id="strengthChart"></div></section>
   <section class="card"><h3>Récords personales</h3><div class="mini-list" id="personalRecords"></div></section>
+  <p class="kicker section-kicker">Detalle de ejercicios</p>
   <section class="card"><h3>Historial por ejercicio</h3>
     <label>Selecciona ejercicio</label><button type="button" class="exercise-picker-trigger" id="historyExerciseBtn">Selecciona un ejercicio de tu rutina</button>
     <div class="mini-list" id="exerciseHistory"></div>
@@ -292,16 +305,7 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
     <label>Buscar ejercicio<input id="librarySearch" placeholder="Ej. press, remo, sentadilla"></label>
     <div class="mini-list" id="exerciseLibrary"></div>
   </section>
-  <section class="card"><h3>Recuperación y fatiga</h3><p class="muted">Registra cómo te sientes. Es una referencia personal, no un diagnóstico ni una medición clínica.</p>
-    <div class="grid2">
-      <label>Sueño (horas)<input id="recSleep" inputmode="decimal" placeholder="8"></label>
-      <label>Energía (1–5)<select id="recEnergy"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-      <label>Agujetas (1–5)<select id="recSoreness"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-      <label>Motivación (1–5)<select id="recMood"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-    </div><label>Notas<textarea id="recNotes" rows="2" placeholder="Cómo te encuentras hoy"></textarea></label>
-    <button type="button" class="heat" id="saveRecovery">Guardar registro de hoy</button><div id="recoverySummary" class="muted"></div>
-  </section>
-  <section class="card"><h3>Fase del programa</h3><div id="phasePanel"></div></section>
+
 </section>
 
 <article id="sheet" hidden></article>
@@ -309,19 +313,21 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
 <section id="mas" hidden>
   <p class="kicker">Ajustes</p>
   <h2>Más</h2>
+  <p class="kicker section-kicker">Tu configuración</p>
   <section class="card">
-    <h3>Apariencia</h3>
-    <p class="muted">Elige el color de la app.</p>
-    <div id="swatches"></div>
-  </section>
-  <section class="card">
-    <h3>Entrenamiento</h3>
-    <p class="muted">No hay rutina hasta que la crees tú.</p>
+    <h3>Mi entrenamiento</h3>
+    <p class="muted">Administra tu rutina y los tiempos de descanso.</p>
+    <button type="button" class="heat" id="editRoutine" style="width:100%">Editar mi rutina</button>
     <label>Descanso entre series (segundos)
       <input id="restSecs" inputmode="numeric" value="90">
     </label>
     <p></p>
     <button type="button" class="ghost" id="resetPlan" style="width:100%">Restaurar nombres del plan base</button>
+  </section>
+  <section class="card">
+    <h3>Apariencia</h3>
+    <p class="muted">Personaliza el color de ProgressFitt. El cambio se aplica a toda la aplicación.</p>
+    <div id="swatches"></div>
   </section>
   <section class="card">
     <h3>Notificaciones</h3>
@@ -333,6 +339,7 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
     <p></p>
     <button type="button" class="ghost" id="askPerm" style="width:100%">Permitir notificaciones</button>
   </section>
+  <p class="kicker section-kicker">Tus datos</p>
   <section class="card">
     <h3>Informe de progreso</h3>
     <p class="muted">Genera un archivo para compartir o guardar tu avance.</p>
@@ -350,9 +357,7 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
   </section>
   <section class="card">
     <h3>ProgressFitt</h3>
-    <p class="muted">No hay rutina hasta que tú la crees. Sin cuenta y sin anuncios. Todo queda en este teléfono.</p>
-    <p></p>
-    <button type="button" class="ghost" id="editRoutine" style="width:100%">Editar mi rutina</button>
+    <p class="muted">ProgressFitt funciona sin cuenta ni anuncios. Tus entrenamientos, medidas y fotos se guardan localmente en este teléfono.</p>
   </section>
 </section>
 </main>

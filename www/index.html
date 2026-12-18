@@ -168,6 +168,46 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
 @keyframes spDraw{to{stroke-dashoffset:0}}
 @keyframes spPop{to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.sp-word,.sp-line,.sp-dot{animation-duration:.01s;animation-delay:0s}}
+
+/* ProgressFitt refinements */
+#days{display:none!important}
+#weeks{scrollbar-width:none;scroll-behavior:smooth}
+#weeks::-webkit-scrollbar{display:none}
+.cols,.set{grid-template-columns:1.15rem minmax(0,1fr) minmax(0,1fr) 3.5rem;gap:7px}
+.set input[data-field="rpe"]{min-width:0;width:100%;padding:4px 2px;font-size:17px;text-align:center}
+.set input[type=number]{appearance:textfield;-moz-appearance:textfield}
+.set input[type=number]::-webkit-inner-spin-button,.set input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.dots{display:flex;justify-content:space-between;gap:6px;padding:4px 2px 10px}
+.dot{appearance:none;background:transparent;border:0;color:var(--mist);display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;min-width:30px;flex:1;font-size:12px}
+.dot i{width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;color:var(--mist)}
+.dot.cur b{color:var(--acc-t)}
+.dot.done i{background:var(--acc);border-color:var(--acc);color:var(--acc-i);font-weight:900}
+.dot.rest i{border-style:dashed;color:var(--mist)}
+.dot:focus-visible,.exercise-picker-trigger:focus-visible,.exercise-option:focus-visible{outline:2px solid var(--acc-t);outline-offset:2px}
+.alt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.alt-grid input{min-width:0;width:100%;padding:9px 7px;font-size:12px;text-align:center}
+.routine-exercise>input{width:100%}
+.vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:9px 0}
+.vars button{min-width:0;padding:0 4px;height:36px;border-radius:18px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exercise-picker-trigger{width:100%;text-align:left;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff}
+.picker-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.exercise-picker-list{display:grid;gap:6px}
+.exercise-option{width:100%;min-height:48px;text-align:left;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff}
+.exercise-option:active{background:var(--acc);color:var(--acc-i)}
+.streak-panel{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.streak-flame{line-height:1;min-width:54px;text-align:center;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--acc) 45%,transparent));transition:font-size .2s ease}
+.streak-panel b,.streak-panel span{display:block}
+.streak-panel b{font-size:20px}
+.streak-panel span{font-size:12px;color:var(--mist)}
+.switch-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.055);border:1px solid var(--line);color:#fff}
+.switch-track{width:48px;height:27px;flex:0 0 48px;border-radius:20px;background:#555;display:inline-flex;align-items:center;padding:3px;transition:background .2s}
+.switch-track b{width:21px;height:21px;border-radius:50%;background:#fff;display:block;transition:transform .2s}
+.switch-track.on{background:var(--acc)}
+.switch-track.on b{transform:translateX(21px)}
+#exercisePicker .box{max-height:82vh}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mist) 50%),linear-gradient(135deg,var(--mist) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
+@media(max-width:380px){.cols,.set{grid-template-columns:1rem minmax(0,1fr) minmax(0,1fr) 3rem;gap:5px}.alt-grid input{font-size:10px;padding:8px 4px}.dot i{width:27px;height:27px}}
+
 </style>
 </head>
 <body>
@@ -233,12 +273,12 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
 <section id="rendimiento" hidden>
   <p class="kicker">Análisis de entrenamiento</p><h2>Rendimiento</h2>
   <p class="muted">Tu historial, volumen, récords y recuperación. Los cálculos usan los entrenamientos guardados en este teléfono.</p>
+  <section class="card streak-panel" id="streakPanel" aria-live="polite"></section>
   <div class="stat-grid" id="statTiles"></div>
   <section class="card"><h3>Calendario de actividad</h3><p class="muted">Últimos 28 días</p><div class="calendar" id="activityCalendar"></div><p class="muted" id="calendarSummary"></p></section>
-  <section class="card"><h3>Volumen semanal por músculo</h3><p class="muted">Series registradas esta semana del programa. Los ejercicios sin músculo identificable aparecen en “Otros”.</p><div class="mini-list" id="muscleVolume"></div></section>
   <section class="card"><h3>Récords personales</h3><div class="mini-list" id="personalRecords"></div></section>
   <section class="card"><h3>Historial por ejercicio</h3>
-    <label>Selecciona ejercicio<select id="historyExercise"></select></label>
+    <label>Selecciona ejercicio</label><button type="button" class="exercise-picker-trigger" id="historyExerciseBtn">Selecciona un ejercicio de tu rutina</button>
     <div class="mini-list" id="exerciseHistory"></div>
   </section>
   <section class="card"><h3>Biblioteca de ejercicios</h3>
@@ -263,12 +303,12 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
   <p class="kicker">Ajustes</p>
   <h2>Más</h2>
   <section class="card">
-    <h3>Color</h3>
+    <h3>Apariencia</h3>
     <p class="muted">Elige el color de la app.</p>
     <div id="swatches"></div>
   </section>
   <section class="card">
-    <h3>Plan</h3>
+    <h3>Entrenamiento</h3>
     <p class="muted">No hay rutina hasta que la crees tú.</p>
     <label>Descanso entre series (segundos)
       <input id="restSecs" inputmode="numeric" value="90">
@@ -277,7 +317,7 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
     <button type="button" class="ghost" id="resetPlan" style="width:100%">Restaurar nombres del plan base</button>
   </section>
   <section class="card">
-    <h3>Avisos</h3>
+    <h3>Notificaciones</h3>
     <p class="muted">Notificaciones del teléfono.</p>
     <button type="button" class="ghost" id="tgTimer" style="width:100%"></button>
     <p></p>
@@ -287,7 +327,7 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
     <button type="button" class="ghost" id="askPerm" style="width:100%">Permitir notificaciones</button>
   </section>
   <section class="card">
-    <h3>Informe</h3>
+    <h3>Informe de progreso</h3>
     <p class="muted">Genera un archivo para compartir o guardar tu avance.</p>
     <label>Nombre<input id="pdfName" placeholder="Tu nombre"></label>
     <label>Inicio semana 1<input id="pdfDate" type="date"></label>
@@ -295,7 +335,7 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
     <button type="button" class="heat" id="print">Compartir / guardar informe</button>
   </section>
   <section class="card">
-    <h3>Datos</h3>
+    <h3>Copias de seguridad</h3>
     <button type="button" class="primary" id="exportBackup2">Exportar backup JSON</button>
     <p></p>
     <button type="button" class="ghost" id="importBackup2" style="width:100%">Importar backup</button>
@@ -317,19 +357,18 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
   <div class="box">
     <h3>Añadir ejercicio</h3>
     <label>Nombre<input id="exName" placeholder="Ej. Press banca"></label>
-    <label>Músculo / nota<input id="exMuscle" placeholder="Pecho · barra"></label>
-    <label>Rango de reps<input id="exReps" placeholder="8–10" value="8–10"></label>
-    <label>Rol
-      <select id="exRole">
-        <option value="main">Principal (más series)</option>
-        <option value="second">Secundario</option>
-        <option value="iso">Aislamiento</option>
-      </select>
-    </label>
+
     <div class="actions">
       <button type="button" class="ghost" id="exCancel">Cancelar</button>
       <button type="button" class="primary" id="exSave">Guardar</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="exercisePicker">
+  <div class="box">
+    <div class="picker-head"><h3>Mis ejercicios</h3><button type="button" class="ghost" id="exercisePickerClose">Cerrar</button></div>
+    <div id="exercisePickerList" class="exercise-picker-list"></div>
   </div>
 </div>
 

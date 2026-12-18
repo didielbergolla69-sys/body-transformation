@@ -147,17 +147,24 @@ async function scheduleGym() {
 }
 function renderAvisos() {
   if (!$("tgTimer")) return;
-  $("tgTimer").textContent = "Aviso del cronómetro (solo si sales de la app): " + (S.notifTimer !== false ? "Sí" : "No");
-  $("tgGym").textContent = "Recordarme ir al gym: " + (S.gymOn ? "Sí" : "No");
+  const timerOn=S.notifTimer !== false, gymOn=!!S.gymOn;
+  $("tgTimer").classList.add("switch-row");
+  $("tgGym").classList.add("switch-row");
+  $("tgTimer").innerHTML = `<span>Aviso del cronómetro</span><i class="switch-track ${timerOn?"on":""}"><b></b></i>`;
+  $("tgTimer").setAttribute("aria-pressed",String(timerOn));
+  $("tgGym").innerHTML = `<span>Recordatorio para ir al gym</span><i class="switch-track ${gymOn?"on":""}"><b></b></i>`;
+  $("tgGym").setAttribute("aria-pressed",String(gymOn));
   $("gymTime").value = S.gymTime || "18:00";
 }
 function weekDots() {
   const L = ["L", "M", "X", "J", "V", "S", "D"];
-  return '<div class="dots">' + S.routine.map((d, i) => {
+  return '<div class="dots" aria-label="Días de la semana">' + S.routine.map((d, i) => {
     const st = d.rest ? "rest" : (S.done[S.week + ":" + (i + 1)] ? "done" : "todo");
-    return '<div class="dot ' + st + (i + 1 === S.day ? " cur" : "") + '"><b>' + L[i] + '</b><i></i></div>';
+    const mark = d.rest ? "☾" : (st === "done" ? "✓" : "");
+    return `<button type="button" class="dot ${st}${i + 1 === S.day ? " cur" : ""}" data-day="${i+1}" aria-label="${esc(d.title)}${d.rest ? ", descanso" : st === "done" ? ", completado" : ""}"><b>${L[i]}</b><i>${mark}</i></button>`;
   }).join("") + "</div>";
 }
+
 const ACCENTS = {
   rojo: ["Rojo", "#E5202E", "#FF3B47", "#fff", "#4a0a12"],
   naranja: ["Naranja", "#F26A1B", "#FF8A3D", "#000", "#4a2108"],
@@ -205,8 +212,8 @@ function phaseOf(w) {
   if (w <= 10) return "sube2";
   return "pico";
 }
-function monthOf(w) { return w <= 4 ? 1 : w <= 8 ? 2 : 3; }
-function weeksOf(m) { return m === 1 ? [1, 2, 3, 4] : m === 2 ? [5, 6, 7, 8] : [9, 10, 11, 12]; }
+function monthOf(w) { return Math.floor((Math.max(1, w) - 1) / 4) + 1; }
+function weeksOf(m) { return Array.from({length:4}, (_,i)=>(Math.max(1,+m)-1)*4+i+1); }
 function dayDef(block, day) { return PROGRAM[block].find((d) => d.day === day); }
 function exercises(block, day) {
   const base = dayDef(block, day).exercises.map((e) => ({ id: e[0], name: e[1], muscle: e[2], role: e[3], reps: e[4] }));
@@ -321,7 +328,8 @@ function renderBody() {
   const m = S.month;
   const weeks = weeksOf(m);
   const measures = S.months[m]?.measures || S.months[String(m)]?.measures || {};
-  $("months").innerHTML = [1, 2, 3].map((n) => `<button type="button" class="${n === m ? "on" : ""}" data-month="${n}">Mes ${n}</button>`).join("");
+  const maxMonth=Math.max(monthOf(S.week),...Object.keys(S.months||{}).map(Number).filter(Number.isFinite),1);
+  $("months").innerHTML = Array.from({length:maxMonth},(_,i)=>i+1).map((n) => `<button type="button" class="${n === m ? "on" : ""}" data-month="${n}">Mes ${n}</button>`).join("");
   $("weights").innerHTML = weeks.map((w) => `<label>Semana ${w}<input inputmode="decimal" placeholder="kg" value="${esc(S.weeklyWeight[w] || "")}" data-ww="${w}"></label>`).join("");
   $("measures").innerHTML = MEASURES.map(([id, label, unit]) => `<label>${esc(label)}<input inputmode="decimal" placeholder="${unit}" value="${esc(measures[id] || "")}" data-measure="${id}"></label>`).join("");
   const prior=S.month>1?(S.months[String(S.month-1)]?.measures||{}):{};
@@ -376,8 +384,6 @@ function allExerciseRecords() {
   const out = new Map();
   const add = (ex) => { if (ex && ex.id) out.set(String(ex.id), {id:String(ex.id),name:ex.name || ex.id,muscle:ex.muscle || muscleGroup(ex.name) || "Otros",reps:ex.reps || ""}); };
   (S.routine || []).forEach(d => (d.exercises || []).forEach(add));
-  Object.values(PROGRAM).forEach(days => days.forEach(d => d.exercises.forEach(a => add({id:a[0],name:a[1],muscle:a[2],reps:a[4]}))));
-  Object.values(S.extras || {}).forEach(arr => (arr || []).forEach(add));
   return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name,"es"));
 }
 function parseLogEntries() {
@@ -386,7 +392,7 @@ function parseLogEntries() {
   Object.entries(S.logs || {}).forEach(([key,val])=>{
     const [week,day,id,set] = key.split(":");
     if (!val || (!val.kg && !val.reps)) return;
-    const baseId = id.replace(/~alt$/,""), ex=names.get(baseId) || {id:baseId,name:baseId,muscle:"Otros",reps:""};
+    const baseId = id.replace(/~alt\d*$/,""), ex=names.get(baseId) || {id:baseId,name:baseId,muscle:"Otros",reps:""};
     out.push({week:+week,day:+day,id:baseId,set:+set,kg:parseFloat(String(val.kg||"").replace(",",".")),reps:parseFloat(String(val.reps||"").replace(",",".")),name:ex.name,muscle:ex.muscle || muscleGroup(ex.name)});
   });
   return out;
@@ -415,43 +421,68 @@ function muscleGroup(raw) {
   if (/abdomen|core|crunch/.test(x)) return "Abdomen";
   return "Otros";
 }
+function currentTrainingStreak() {
+  if (!Array.isArray(S.routine) || !S.routine.length) return 0;
+  let count = 0;
+  let w = Math.max(1, +S.week || 1), d = Math.min(7, Math.max(1, +S.day || 1));
+  if (S.routine[d-1] && !S.routine[d-1].rest && !S.done[w + ":" + d]) { d--; if(d<1){d=7;w--;} }
+  // Count backwards through scheduled training days; programmed rest days are skipped.
+  for (let guard=0; guard<5000 && w>=1; guard++) {
+    const day = S.routine[d-1];
+    if (day && !day.rest) {
+      if (S.done[w + ":" + d]) count++;
+      else break;
+    }
+    d--;
+    if (d < 1) { d=7; w--; }
+  }
+  return count;
+}
+function openExercisePicker() {
+  const rows=allExerciseRecords();
+  const box=$("exercisePickerList");
+  box.innerHTML=rows.length?rows.map(x=>`<button type="button" class="exercise-option" data-history-pick="${esc(x.id)}">${esc(x.name)}</button>`).join(""):`<p class="muted">Añade ejercicios a tu rutina para verlos aquí.</p>`;
+  $("exercisePicker").classList.add("show");
+}
+
 function renderPerformance() {
   const logs=parseLogEntries(), sessions=Object.keys(S.done||{}).filter(k=>S.done[k]);
   const currentWeek=+S.week||1, thisWeek=logs.filter(x=>x.week===currentWeek);
   const totalSets=logs.length, best=logs.filter(x=>x.kg>0&&x.reps>0).reduce((a,x)=>Math.max(a,x.kg*(1+x.reps/30)),0);
   const trainedDays=sessions.length;
+  const streak = currentTrainingStreak();
+  const flameSize = streak > 100 ? 58 : streak >= 50 ? 44 : streak >= 10 ? 34 : 24;
+  $("streakPanel").innerHTML = `<div class="streak-flame" style="font-size:${flameSize}px" aria-hidden="true">🔥</div><div><b>${streak} ${streak === 1 ? "sesión" : "sesiones"}</b><span>Racha de constancia · descansos programados no la rompen</span></div>`;
   $("statTiles").innerHTML=`<div class="stat-tile"><b>${trainedDays}</b><span>Sesiones completadas</span></div><div class="stat-tile"><b>${totalSets}</b><span>Series registradas</span></div><div class="stat-tile"><b>${thisWeek.length}</b><span>Series en semana ${currentWeek}</span></div><div class="stat-tile"><b>${best?Math.round(best):"—"}</b><span>1RM estimado más alto (kg)</span></div>`;
   const today=new Date(); today.setHours(0,0,0,0); const days=[];
   for(let i=27;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push(d);}
   const datesDone=new Set(Object.values(S.done||{}).filter(v=>typeof v==="string"));
   $("activityCalendar").innerHTML=days.map(d=>{const key=d.toLocaleDateString("sv-SE");return `<div class="cal-day${datesDone.has(key)?" done":""}${key===dayStr()?" today":""}" title="${key}">${d.getDate()}</div>`;}).join("");
   $("calendarSummary").textContent=`${days.filter(d=>datesDone.has(d.toLocaleDateString("sv-SE"))).length} sesiones marcadas en los últimos 28 días.`;
-  const volumes={}; thisWeek.forEach(x=>{const g=muscleGroup(x.muscle);volumes[g]=(volumes[g]||0)+1;});
-  const sorted=Object.entries(volumes).sort((a,b)=>b[1]-a[1]);
-  $("muscleVolume").innerHTML=sorted.length?sorted.map(([g,n])=>`<div class="mini-row"><span>${esc(g)}</span><b>${n} series</b></div>`).join():`<p class="muted">Registra tus series para ver el volumen semanal.</p>`;
   const records={}; logs.filter(x=>x.kg>0&&x.reps>0).forEach(x=>{const score=x.kg;if(!records[x.id]||score>records[x.id].score)records[x.id]={...x,score};});
   const prs=Object.values(records).sort((a,b)=>b.score-a.score).slice(0,8);
   $("personalRecords").innerHTML=prs.length?prs.map(x=>`<div class="mini-row"><span>${esc(x.name)}<small>${x.kg} kg × ${x.reps} · semana ${x.week}</small></span><b>${x.score} kg</b></div>`).join():`<p class="muted">Aún no hay registros suficientes para calcular récords.</p>`;
-  const exercises=allExerciseRecords(); const select=$("historyExercise"), old=select.value;
-  select.innerHTML=exercises.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
-  if(exercises.some(x=>x.id===old))select.value=old;
+  const exercises=allExerciseRecords();
+  if (!S.historyExercise || !exercises.some(x=>x.id===S.historyExercise)) S.historyExercise = exercises[0]?.id || "";
+  const selected = exercises.find(x=>x.id===S.historyExercise);
+  $("historyExerciseBtn").textContent = selected ? selected.name : "Selecciona un ejercicio de tu rutina";
   renderExerciseHistory(); renderLibrary();
   const r=S.recovery?.[dayStr()]||{};
   ["recSleep","recEnergy","recSoreness","recMood","recNotes"].forEach((id,i)=>{const el=$(id);if(el && document.activeElement!==el)el.value=[r.sleep||"",r.energy||"",r.soreness||"",r.mood||"",r.notes||""][i];});
   const allRec=Object.entries(S.recovery||{}).sort((a,b)=>b[0].localeCompare(a[0]));
   $("recoverySummary").textContent=allRec.length?`Último registro: ${allRec[0][0]} · energía ${allRec[0][1].energy||"—"}/5 · agujetas ${allRec[0][1].soreness||"—"}/5.`:"Todavía no has guardado registros de recuperación.";
   const phase=phaseOf(currentWeek), phaseNames={intro:"Entrada",base:"Base",sube:"Volumen +",sube2:"Volumen ++",pico:"Pico"};
-  $("phasePanel").innerHTML=`<b>${phaseNames[phase]||phase}</b><p class="muted">Semana ${currentWeek} de 12. ${phaseNote(currentWeek)[1]}</p><div class="bar" style="height:7px;background:#ffffff20;border-radius:9px;overflow:hidden"><span style="display:block;width:${currentWeek/12*100}%;height:100%;background:var(--acc)"></span></div>`;
+  $("phasePanel").innerHTML=`<b>${phaseNames[phase]||phase}</b><p class="muted">Semana ${currentWeek} · programa continuo, sin límite de semanas. ${phaseNote(currentWeek)[1]}</p>`;
 }
 function renderExerciseHistory(){
-  const id=$("historyExercise")?.value; if(!id)return;
+  const id=S.historyExercise; if(!id){$("exerciseHistory").innerHTML=`<p class="muted">Añade ejercicios a tu rutina para crear tu historial personal.</p>`;return;}
   const rows=parseLogEntries().filter(x=>x.id===id).sort((a,b)=>b.week-a.week||b.day-a.day||a.set-b.set).slice(0,20);
   $("exerciseHistory").innerHTML=rows.length?rows.map(x=>`<div class="mini-row"><span>Semana ${x.week} · Día ${x.day}<small>Serie ${x.set+1}</small></span><b>${x.kg||"—"} kg × ${x.reps||"—"}</b></div>`).join():`<p class="muted">Todavía no hay historial para este ejercicio.</p>`;
 }
 function renderLibrary(){
   const q=($("librarySearch")?.value||"").toLowerCase();
-  const rows=allExerciseRecords().filter(x=>(x.name+" "+x.muscle).toLowerCase().includes(q)).slice(0,40);
-  $("exerciseLibrary").innerHTML=rows.length?rows.map(x=>`<div class="mini-row"><span>${esc(x.name)}<small>${esc(x.muscle)} · ${esc(x.reps||"Rango no definido")}</small></span><span class="tag">${esc(muscleGroup(x.muscle))}</span></div>`).join():`<p class="muted">No se encontraron ejercicios.</p>`;
+  const rows=allExerciseRecords().filter(x=>x.name.toLowerCase().includes(q)).slice(0,40);
+  $("exerciseLibrary").innerHTML=rows.length?rows.map(x=>`<div class="mini-row"><span>${esc(x.name)}</span><span class="tag">Mi rutina</span></div>`).join(""):`<p class="muted">Tu biblioteca se llenará con los ejercicios que agregues a tu rutina.</p>`;
 }
 
 function renderPdf() {
@@ -465,24 +496,18 @@ function renderPdf() {
   html += `<table><tbody>${MEASURES.map(([id, label, unit]) => `<tr><td>${esc(label)}</td><td>${esc(check.measures?.[id] || "—")} ${unit}</td></tr>`).join("")}</tbody></table>`;
   if (check.notes) html += `<p>${esc(check.notes)}</p>`;
   weeks.forEach((week) => {
-    const block = blockOf(week);
-    const [pl] = phaseNote(week);
-    html += `<h3>Semana ${week} · ${block === "fundacion" ? "Fundación" : "Rampa"} · ${esc(pl)}</h3>`;
-    for (let day = 1; day <= 5; day++) {
-      const info = dayDef(block, day);
-      html += `<p class="dayline">Día ${day} · ${esc(info.title)}</p><table><thead><tr><th>Ejercicio</th><th>#</th><th>Kg</th><th>Reps</th><th>RPE</th></tr></thead><tbody>`;
-      const prevDay = S.day;
-      S.day = day;
-      exercises(block, day).forEach((ex) => {
-        const rows = setPlans(ex, week);
-        rows.forEach((row, i) => {
-          const log = S.logs[logKey(week, day, ex.id, i)] || {};
-          html += `<tr><td>${i === 0 ? esc(ex.name) : ""}</td><td>${i + 1}</td><td>${esc(log.kg || "")}</td><td>${esc(log.reps || "")}</td><td>${esc(log.rpe || row.rpe)}</td></tr>`;
-        });
+    html += `<h3>Semana ${week}</h3>`;
+    (S.routine || []).forEach((dayInfo, dayIndex) => {
+      const day=dayIndex+1;
+      html += `<p class="dayline">${esc(dayInfo.title || ("Día "+day))} · ${dayInfo.rest ? "Descanso" : esc(dayInfo.focus || "Entrenamiento")}</p>`;
+      if (dayInfo.rest) return;
+      html += `<table><thead><tr><th>Ejercicio</th><th>Serie</th><th>Kg</th><th>Reps</th><th>RPE</th></tr></thead><tbody>`;
+      (dayInfo.exercises || []).forEach(ex => {
+        const n=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3));
+        for(let i=0;i<n;i++) { const log=S.logs[logKey(week,day,ex.id,i)]||{}; html += `<tr><td>${i===0?esc(ex.name):""}</td><td>${i+1}</td><td>${esc(log.kg||"")}</td><td>${esc(log.reps||"")}</td><td>${esc(log.rpe||"")}</td></tr>`; }
       });
-      S.day = prevDay;
       html += `</tbody></table>`;
-    }
+    });
   });
   $("sheet").innerHTML = html;
 }
@@ -594,14 +619,17 @@ function onClick(e) {
   if (t.id === "remindNow") {
     $("remindModal").classList.remove("show");
     const done = Object.keys(S.months).filter((k) => Object.values((S.months[k] || {}).measures || {}).some(Boolean)).map(Number);
-    S.month = Math.min(3, (done.length ? Math.max(...done) : 0) + 1);
+    S.month = (done.length ? Math.max(...done) : 0) + 1;
     S.lastCheckin = dayStr(); S.snoozeUntil = ""; S.view = "cuerpo"; save(); render(); return;
   }
   if (t.id === "remindLater") {
     const d = new Date(); d.setDate(d.getDate() + 3);
     S.snoozeUntil = dayStr(d); save(); $("remindModal").classList.remove("show"); return;
   }
-  if (t.dataset.var) { S.altOn[S.week + ":" + S.day + ":" + t.dataset.var] = t.dataset.v === "1"; save(); render(); return; }
+  if (t.dataset.var) { S.altOn[S.week + ":" + S.day + ":" + t.dataset.var] = t.dataset.v; save(); render(); return; }
+  if (t.dataset.historyPick) { S.historyExercise=t.dataset.historyPick; save(); $("exercisePicker").classList.remove("show"); renderPerformance(); return; }
+  if (t.id === "historyExerciseBtn") { openExercisePicker(); return; }
+  if (t.id === "exercisePickerClose") { $("exercisePicker").classList.remove("show"); return; }
   if (t.dataset.finish) {
     const k = S.week + ":" + S.day;
     if (S.done[k]) delete S.done[k]; else { S.done[k] = dayStr(); toast("¡Entreno marcado!"); try { navigator.vibrate?.(80); } catch (e) {} }
@@ -612,7 +640,7 @@ function onClick(e) {
   if (t.id === "askPerm") { askNotifPerm().then((ok) => { toast(ok ? "Notificaciones activadas" : "Permiso no concedido"); scheduleGym(); }); return; }
   if (t.dataset.acc) { S.accent = t.dataset.acc; save(); applyAccent(); renderSwatches(); return; }
   if (t.dataset.view) { S.view = t.dataset.view; render(); return; }
-  if (t.dataset.week) { S.week = +t.dataset.week; save(); render(); return; }
+  if (t.dataset.week) { S.week = +t.dataset.week; S.month = monthOf(S.week); save(); render(); return; }
   if (t.dataset.day) { S.day = +t.dataset.day; save(); render(); return; }
   if (t.dataset.month) { S.month = +t.dataset.month; render(); return; }
   if (t.id === "saveRecovery") { S.recovery = S.recovery || {}; S.recovery[dayStr()] = {sleep:$("recSleep").value,energy:$("recEnergy").value,soreness:$("recSoreness").value,mood:$("recMood").value,notes:$("recNotes").value}; save(); renderPerformance(); toast("Recuperación guardada"); return; }
@@ -651,9 +679,7 @@ function onClick(e) {
   }
   if (t.id === "addEx") {
     $("exName").value = "";
-    $("exMuscle").value = "";
-    $("exReps").value = "8–10";
-    $("exRole").value = "second";
+
     $("exModal").classList.add("show");
     return;
   }
@@ -661,24 +687,18 @@ function onClick(e) {
   if (t.id === "exSave") {
     const name = $("exName").value.trim();
     if (!name) { toast("Pon un nombre"); return; }
-    const block = blockOf(S.week);
-    const key = block + ":" + S.day;
     const id = "x" + Date.now().toString(36);
-    S.extras[key] = S.extras[key] || [];
-    S.extras[key].push({
-      id,
-      name,
-      muscle: $("exMuscle").value.trim() || "Extra",
-      role: $("exRole").value || "second",
-      reps: $("exReps").value.trim() || "8–10",
-    });
+    const day = S.routine && S.routine[S.day-1];
+    if (!day || day.rest) return;
+    day.exercises = day.exercises || [];
+    day.exercises.push({id, name, muscle:"", role:"second", reps:"", sets:3, alternatives:[]});
     $("exModal").classList.remove("show");
     save(); render();
     return;
   }
   if (t.id === "nextDay") {
-    if (S.day < 5) S.day += 1;
-    else if (S.week < 12) { S.week += 1; S.day = 1; }
+    if (S.day < 7) S.day += 1;
+    else { S.week += 1; S.day = 1; S.month = monthOf(S.week); }
     save(); render(); return;
   }
   if (t.id === "print") { shareReport(); return; }
@@ -699,12 +719,14 @@ function onInput(e) {
   if (el.dataset.log) {
     const k = logKey(S.week, S.day, el.dataset.log, +el.dataset.set);
     S.logs[k] = S.logs[k] || {};
-    S.logs[k][el.dataset.field] = el.value.replace(/[^\d.,]/g, "");
+    let value=el.value.replace(/[^\d.,]/g, "");
+    if (el.dataset.field === "rpe" && value !== "") { const n=Math.max(1,Math.min(10,Number(value.replace(",",".")))); value=String(n); el.value=value; }
+    S.logs[k][el.dataset.field] = value;
     save();
     if (el.dataset.field === "kg" && el.value) {
       const list = (S.routine || [])[S.day-1]?.exercises || [];
       let planned = 0, done = 0;
-      list.forEach((ex) => { const n=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3)); planned+=n; const eid=S.altOn?.[S.week+":"+S.day+":"+ex.id]?ex.id+"~alt":ex.id; for(let i=0;i<n;i++) if(S.logs[logKey(S.week,S.day,eid,i)]?.kg) done++; });
+      list.forEach((ex) => { const n=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3)); planned+=n; const choice=Number(S.altOn?.[S.week+":"+S.day+":"+ex.id]||0); const eid=choice?ex.id+"~alt"+choice:ex.id; for(let i=0;i<n;i++) if(S.logs[logKey(S.week,S.day,eid,i)]?.kg) done++; });
       const pct = $("sessionHead")?.querySelector(".pct");
       if (pct) {
         const p = planned ? Math.round((done / planned) * 100) : 0;
@@ -802,7 +824,6 @@ $("importFile")?.addEventListener("change", (e) => {
 document.addEventListener("click", onClick);
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
-document.addEventListener("change", (e) => { if (e.target.id === "historyExercise") renderExerciseHistory(); });
 document.addEventListener("input", (e) => { if (e.target.id === "librarySearch") renderLibrary(); });
 
 // Android back: close modal first
@@ -866,16 +887,13 @@ function renderSetup() {
       <p></p><button type="button" class="primary" id="suNext">Siguiente</button>
       <button type="button" class="quiet" id="suBack">Atrás</button></section>`;
   } else {
-    box.innerHTML = `<p class="muted">La app no trae ejercicios. Arma cada día: qué es (empuje, jalón…) o márcalo descanso. Luego el nombre y las repeticiones.</p>` +
+    box.innerHTML = `<p class="muted">La app no impone ejercicios. Organiza tus días y añade los ejercicios que quieras; puedes guardar hasta tres alternativas por ejercicio.</p>` +
       S.routine.map((d, i) => `<section class="card">
         <div class="exhead"><div style="flex:1"><b>${esc(d.title)}</b>
           <input data-su-focus="${i}" value="${esc(d.focus)}" placeholder="Ej. Empuje" ${d.rest ? "disabled" : ""}></div>
           <button type="button" class="ghost" data-su-rest="${i}">${d.rest ? "Descanso" : "Entreno"}</button></div>
         ${d.rest ? `<p class="muted">Día de descanso.</p>` : `
-          ${(d.exercises || []).map((ex, j) => `<div class="grid2" style="margin-top:8px">
-            <input data-su-ex="${i}" data-j="${j}" data-f="name" value="${esc(ex.name)}" placeholder="Ejercicio">
-            <input data-su-ex="${i}" data-j="${j}" data-f="reps" value="${esc(ex.reps)}" placeholder="Reps 8–10">
-          </div><input data-su-ex="${i}" data-j="${j}" data-f="muscle" value="${esc(ex.muscle || "")}" placeholder="Grupo muscular (ej. Pecho, espalda, cuádriceps)" style="margin-top:6px;width:100%"><input data-su-ex="${i}" data-j="${j}" data-f="alt" value="${esc(ex.alt || "")}" placeholder="Alternativa (opcional)" style="margin-top:6px">`).join("")}
+          ${(d.exercises || []).map((ex, j) => { const alts=Array.isArray(ex.alternatives)?ex.alternatives:(ex.alt?[ex.alt]:[]); return `<div class="routine-exercise" style="margin-top:10px"><input data-su-ex="${i}" data-j="${j}" data-f="name" value="${esc(ex.name)}" placeholder="Nombre del ejercicio"><div class="alt-grid"><input data-su-ex="${i}" data-j="${j}" data-f="alt1" value="${esc(alts[0]||"")}" placeholder="Alternativa 1"><input data-su-ex="${i}" data-j="${j}" data-f="alt2" value="${esc(alts[1]||"")}" placeholder="Alternativa 2"><input data-su-ex="${i}" data-j="${j}" data-f="alt3" value="${esc(alts[2]||"")}" placeholder="Alternativa 3"></div></div>`; }).join("")}
           <p></p><button type="button" class="dash" data-su-add="${i}">Añadir ejercicio</button>`}
       </section>`).join("") +
       `<button type="button" class="heat" id="suDone">Empezar</button><button type="button" class="quiet" id="suBack">Atrás</button>`;
@@ -905,9 +923,12 @@ function grabSetup() {
     const ex = S.routine[i] && S.routine[i].exercises[j];
     if (!ex) return;
     if (el.dataset.f === "name") ex.name = el.value;
-    if (el.dataset.f === "reps") ex.reps = el.value;
-    if (el.dataset.f === "muscle") ex.muscle = el.value;
-    if (el.dataset.f === "alt") ex.alt = el.value;
+    if (el.dataset.f === "alt1" || el.dataset.f === "alt2" || el.dataset.f === "alt3") {
+      const alts=Array.isArray(ex.alternatives)?ex.alternatives:(ex.alt?[ex.alt]:[]);
+      alts[Number(el.dataset.f.slice(-1))-1]=el.value;
+      ex.alternatives=alts.slice(0,3).map(v=>(v||"").trim());
+      ex.alt=ex.alternatives.find(Boolean)||"";
+    }
   });
 }
 
@@ -916,6 +937,7 @@ function userHasRoutine() {
 }
 
 function renderEmptyHoy() {
+  $("addEx").hidden = true;
   $("weeks").innerHTML = "";
   $("days").innerHTML = "";
   $("hint").hidden = true;
@@ -923,27 +945,35 @@ function renderEmptyHoy() {
   $("list").innerHTML = `<button type="button" class="primary" id="editRoutine">Agregar mi rutina</button>`;
 }
 
+function restTip(week, day) {
+  const tips=["Prioriza una buena noche de sueño: la recuperación también forma parte del progreso.","Mantente hidratado durante el día y acompaña tu descanso con comidas completas.","Los músculos se adaptan mientras te recuperas. Hoy dale prioridad al descanso.","Come suficiente, hidrátate y deja que tu cuerpo asimile el trabajo de las sesiones.","Un horario de sueño regular puede ayudarte a llegar con más energía al próximo entrenamiento."];
+  return tips[(Math.max(1,week)*7+day)%tips.length];
+}
 function renderMyHoy() {
   const days = S.routine;
   if (S.day < 1 || S.day > 7) S.day = 1;
   const d = days[S.day - 1];
-  $("weeks").innerHTML = Array.from({ length: 12 }, (_, i) => {
+  $("weeks").innerHTML = Array.from({ length: Math.max(12, S.week + 4) }, (_, i) => {
     const n = i + 1;
     return `<button type="button" class="${n === S.week ? "on" : ""}" data-week="${n}">${n}</button>`;
   }).join("");
-  $("days").innerHTML = days.map((day, i) =>
-    `<button type="button" class="${i + 1 === S.day ? "on" : ""}" data-day="${i + 1}">${day.rest ? "Off" : esc(day.title.slice(0, 3))}</button>`).join("");
+  $("days").innerHTML = "";
+  const activeWeekButton=$("weeks").querySelector(".on");
+  if(activeWeekButton) activeWeekButton.scrollIntoView({block:"nearest",inline:"center"});
   $("hint").hidden = true;
   if (d.rest) {
+    $("addEx").hidden = true;
     $("sessionHead").innerHTML = `<div><p class="kicker">${esc(d.title)}</p><h2>Descanso</h2><p class="muted">Hoy no hay series.</p></div><b class="pct">—</b>`;
-    $("list").innerHTML = weekDots() + `<section class="restbox"><svg class="moon" viewBox="0 0 120 120" aria-hidden="true"><mask id="mm"><rect width="120" height="120" fill="#fff"/><circle cx="80" cy="46" r="40" fill="#000"/></mask><circle cx="52" cy="66" r="44" mask="url(#mm)" fill="currentColor"/><text x="86" y="40" font-size="26" font-weight="800" fill="currentColor">z</text><text x="104" y="22" font-size="16" font-weight="800" fill="currentColor">z</text></svg><h3>Descansa</h3><p class="muted">Toma mucho agua y come bien.</p></section>`;
+    $("list").innerHTML = weekDots() + `<section class="restbox"><svg class="moon" viewBox="0 0 120 120" aria-hidden="true"><mask id="mm"><rect width="120" height="120" fill="#fff"/><circle cx="80" cy="46" r="40" fill="#000"/></mask><circle cx="52" cy="66" r="44" mask="url(#mm)" fill="currentColor"/><text x="86" y="40" font-size="26" font-weight="800" fill="currentColor">z</text><text x="104" y="22" font-size="16" font-weight="800" fill="currentColor">z</text></svg><h3>Descansa</h3><p class="muted">${restTip(S.week, S.day)}</p></section>`;
     return;
   }
+  $("addEx").hidden = false;
   const list = d.exercises || [];
   const variant = (ex) => {
-    const alt = (ex.alt || "").trim();
-    const on = !!alt && !!S.altOn[S.week + ":" + S.day + ":" + ex.id];
-    return { alt, on, vid: on ? ex.id + "~alt" : ex.id, vname: on ? alt : ex.name };
+    const alts=(Array.isArray(ex.alternatives)?ex.alternatives:(ex.alt?[ex.alt]:[])).filter(Boolean).slice(0,3);
+    const choice=Number(S.altOn[S.week + ":" + S.day + ":" + ex.id]||0);
+    const on=choice>0 && !!alts[choice-1];
+    return { alts, choice:on?choice:0, vid:on?ex.id+"~alt"+choice:ex.id, vname:on?alts[choice-1]:ex.name };
   };
   let done = 0, planned = 0;
   list.forEach((ex) => { const n=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3)); planned+=n; for(let i=0;i<n;i++) if(S.logs[logKey(S.week,S.day,variant(ex).vid,i)]?.kg) done++; });
@@ -954,12 +984,12 @@ function renderMyHoy() {
     const cur = S.logs[logKey(S.week, S.day, v.vid, 0)] || {};
     const prev = S.week > 1 ? S.logs[logKey(S.week - 1, S.day, v.vid, 0)] : null;
     const setCount=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3));
-    const setRows=Array.from({length:setCount},(_,i)=>{const val=S.logs[logKey(S.week,S.day,v.vid,i)]||{};const pv=S.week>1?S.logs[logKey(S.week-1,S.day,v.vid,i)]:null;return `<div class="set"><span>${i+1}</span><input inputmode="decimal" placeholder="${esc(pv?.kg||"kg")}" value="${esc(val.kg||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="kg"><input inputmode="decimal" placeholder="${esc(pv?.reps||"reps")}" value="${esc(val.reps||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="reps"><input inputmode="decimal" placeholder="RPE" value="${esc(val.rpe||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="rpe"></div>`;}).join("");
+    const setRows=Array.from({length:setCount},(_,i)=>{const val=S.logs[logKey(S.week,S.day,v.vid,i)]||{};const pv=S.week>1?S.logs[logKey(S.week-1,S.day,v.vid,i)]:null;return `<div class="set"><span>${i+1}</span><input inputmode="decimal" placeholder="${esc(pv?.kg||"kg")}" value="${esc(val.kg||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="kg"><input inputmode="decimal" placeholder="${esc(pv?.reps||"reps")}" value="${esc(val.reps||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="reps"><input inputmode="decimal" placeholder="1–10" title="RPE 10 = fallo muscular" type="number" min="1" max="10" step="1" value="${esc(val.rpe||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="rpe"></div>`;}).join("");
     const prevLine = prev?.kg ? `<p class="prev">Semana pasada: ${esc(prev.kg)} kg × ${esc(prev.reps || "?")}</p>` : "";
     const tip = loadRecommendation(v.vid, ex.reps);
-    const pills = v.alt ? `<div class="vars"><button type="button" class="${v.on ? "" : "on"}" data-var="${esc(ex.id)}" data-v="0">Principal</button><button type="button" class="${v.on ? "on" : ""}" data-var="${esc(ex.id)}" data-v="1">Alternativa</button></div>` : "";
+    const pills = v.alts.length ? `<div class="vars"><button type="button" class="${v.choice===0?"on":""}" data-var="${esc(ex.id)}" data-v="0">Principal</button>${v.alts.map((a,i)=>`<button type="button" class="${v.choice===i+1?"on":""}" data-var="${esc(ex.id)}" data-v="${i+1}">${esc(a)}</button>`).join("")}</div>` : "";
     return `<article class="card"><div class="exhead"><span class="num">${String(idx + 1).padStart(2, "0")}</span><div>
-      <p class="name">${esc(v.vname)}</p><p class="muted">Objetivo ${esc(ex.reps || "reps")}</p>${prevLine}${tip ? `<p class="recommend">${esc(tip)}</p>` : ""}</div></div>${pills}
+      <p class="name">${esc(v.vname)}</p>${prevLine}${tip ? `<p class="recommend">${esc(tip)}</p>` : ""}</div></div>${pills}
       <div class="cols"><span></span><span>Kg</span><span>Reps</span><span>RPE</span></div>${setRows}<div class="tools"><button type="button" class="ghost" data-custom-addset="${esc(ex.id)}">+ Serie</button><button type="button" class="quiet" data-custom-removeset="${esc(ex.id)}">− Serie</button></div></article>`;
   }).join("") || `<section class="card"><p class="muted">Este día no tiene ejercicios.</p></section>`;
   const isDone = !!S.done[S.week + ":" + S.day];
@@ -990,7 +1020,7 @@ document.addEventListener("click", (e) => {
   }
   if (t.dataset.suAdd != null) {
     const i = +t.dataset.suAdd;
-    S.routine[i].exercises.push({ id: "u" + Date.now().toString(36), name: "", reps: "" });
+    S.routine[i].exercises.push({ id: "u" + Date.now().toString(36), name: "", reps: "", sets: 3, alternatives: [] });
     save();
     renderSetup();
     return;

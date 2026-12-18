@@ -92,8 +92,22 @@ nav button.on{background:#fff;color:#000}
   main{padding:0;max-width:none}
   #sheet{border-radius:0}
 }
-</style>
-<style id="glass">
+
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat-tile{background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:18px;padding:12px;min-width:0}
+.stat-tile b{display:block;font-size:25px;line-height:1.2;color:var(--acc-t)}
+.stat-tile span{font-size:12px;color:var(--mist)}
+.mini-list{display:grid;gap:8px}
+.mini-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mini-row:last-child{border-bottom:0}
+.mini-row small{display:block;color:var(--mist)}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal-day{min-height:43px;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;font-size:12px;color:var(--mist)}
+.cal-day.done{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+.cal-day.today{outline:2px solid var(--acc-t);outline-offset:1px}
+.tag{font-size:11px;color:var(--mist);border:1px solid var(--line);padding:3px 8px;border-radius:20px;white-space:nowrap}
+.recommend{font-size:12px;color:var(--acc-t);margin:5px 0 8px}
+
 :root{--acc:#E5202E;--acc-t:#FF3B47;--acc-i:#fff;--glow:#4a0a12;--heat:var(--acc);--heat-ink:var(--acc-i);--ok:var(--acc-t);--line:rgba(255,255,255,.16);--panel:rgba(18,18,18,.92);--mist:#b5b5b5}
 html,body{background:#000 radial-gradient(circle at 90% 100%,var(--glow) 0,#000 55%) fixed}
 header{background:transparent;border:0}
@@ -190,7 +204,7 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
   <section class="card"><h3>Peso semanal</h3><div class="grid2" id="weights"></div>
     <svg class="chart" id="weightChart" viewBox="0 0 320 140" preserveAspectRatio="none"></svg>
   </section>
-  <section class="card"><h3>Medidas</h3><div class="grid2" id="measures"></div></section>
+  <section class="card"><h3>Medidas</h3><div class="grid2" id="measures"></div><div id="measureChanges" class="mini-list" style="margin-top:10px"></div></section>
   <section class="card"><h3>Fotos</h3>
     <div class="photos">
       <label class="photo" id="ph-frente"><img alt="" hidden><b>Frente</b><input type="file" accept="image/*" data-photo="frente"></label>
@@ -214,6 +228,33 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
     </div>
   </section>
   <label>Notas del mes<textarea id="notes" rows="3" placeholder="Sueño, hambre, cómo te queda la ropa"></textarea></label>
+</section>
+
+<section id="rendimiento" hidden>
+  <p class="kicker">Análisis de entrenamiento</p><h2>Rendimiento</h2>
+  <p class="muted">Tu historial, volumen, récords y recuperación. Los cálculos usan los entrenamientos guardados en este teléfono.</p>
+  <div class="stat-grid" id="statTiles"></div>
+  <section class="card"><h3>Calendario de actividad</h3><p class="muted">Últimos 28 días</p><div class="calendar" id="activityCalendar"></div><p class="muted" id="calendarSummary"></p></section>
+  <section class="card"><h3>Volumen semanal por músculo</h3><p class="muted">Series registradas esta semana del programa. Los ejercicios sin músculo identificable aparecen en “Otros”.</p><div class="mini-list" id="muscleVolume"></div></section>
+  <section class="card"><h3>Récords personales</h3><div class="mini-list" id="personalRecords"></div></section>
+  <section class="card"><h3>Historial por ejercicio</h3>
+    <label>Selecciona ejercicio<select id="historyExercise"></select></label>
+    <div class="mini-list" id="exerciseHistory"></div>
+  </section>
+  <section class="card"><h3>Biblioteca de ejercicios</h3>
+    <label>Buscar ejercicio<input id="librarySearch" placeholder="Ej. press, remo, sentadilla"></label>
+    <div class="mini-list" id="exerciseLibrary"></div>
+  </section>
+  <section class="card"><h3>Recuperación y fatiga</h3><p class="muted">Registra cómo te sientes. Es una referencia personal, no un diagnóstico ni una medición clínica.</p>
+    <div class="grid2">
+      <label>Sueño (horas)<input id="recSleep" inputmode="decimal" placeholder="8"></label>
+      <label>Energía (1–5)<select id="recEnergy"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Agujetas (1–5)<select id="recSoreness"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Motivación (1–5)<select id="recMood"><option value="">Seleccionar</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    </div><label>Notas<textarea id="recNotes" rows="2" placeholder="Cómo te encuentras hoy"></textarea></label>
+    <button type="button" class="heat" id="saveRecovery">Guardar registro de hoy</button><div id="recoverySummary" class="muted"></div>
+  </section>
+  <section class="card"><h3>Fase del programa</h3><div id="phasePanel"></div></section>
 </section>
 
 <article id="sheet" hidden></article>
@@ -296,6 +337,7 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
   <div class="pill">
   <button type="button" data-view="hoy" class="on">Hoy</button>
   <button type="button" data-view="cuerpo">Cuerpo</button>
+  <button type="button" data-view="rendimiento">Análisis</button>
   <button type="button" data-view="mas">Más</button>
   </div>
 </nav>

@@ -109,7 +109,7 @@ let S = {
   week: 1, day: 1, view: "hoy", month: 1, name: "", startDate: "",
   logs: {}, renames: {}, hidden: [], extras: {}, extraSets: {},
   weeklyWeight: {}, months: {}, hint: true, restSecs: 90,
-  accent: "rojo", done: {}, altOn: {}, gymOn: true, gymTime: "18:00", notifTimer: true, permAsked: false, onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1,
+  accent: "rojo", done: {}, altOn: {}, gymOn: true, gymTime: "18:00", notifTimer: true, permAsked: false, onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1, recovery: {},
 };
 try {
   const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || "{}";
@@ -268,9 +268,10 @@ function render() {
   $("weekNum").textContent = w;
   $("who").textContent = S.name || "ProgressFitt";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === S.view));
-  ["hoy", "cuerpo", "mas"].forEach((id) => { $(id).hidden = S.view !== id; });
+  ["hoy", "cuerpo", "rendimiento", "mas"].forEach((id) => { if ($(id)) $(id).hidden = S.view !== id; });
   if (S.view === "hoy") renderHoy();
   if (S.view === "cuerpo") renderBody();
+  if (S.view === "rendimiento") renderPerformance();
   if (S.view === "mas") {
     $("restSecs").value = S.restSecs || 90;
     renderSwatches();
@@ -323,6 +324,9 @@ function renderBody() {
   $("months").innerHTML = [1, 2, 3].map((n) => `<button type="button" class="${n === m ? "on" : ""}" data-month="${n}">Mes ${n}</button>`).join("");
   $("weights").innerHTML = weeks.map((w) => `<label>Semana ${w}<input inputmode="decimal" placeholder="kg" value="${esc(S.weeklyWeight[w] || "")}" data-ww="${w}"></label>`).join("");
   $("measures").innerHTML = MEASURES.map(([id, label, unit]) => `<label>${esc(label)}<input inputmode="decimal" placeholder="${unit}" value="${esc(measures[id] || "")}" data-measure="${id}"></label>`).join("");
+  const prior=S.month>1?(S.months[String(S.month-1)]?.measures||{}):{};
+  const changes=MEASURES.map(([id,label,unit])=>{const a=parseFloat(String(measures[id]||"").replace(",",".")),b=parseFloat(String(prior[id]||"").replace(",","."));if(!Number.isFinite(a)||!Number.isFinite(b))return null;const delta=a-b;return `<div class="mini-row"><span>${esc(label)}<small>Comparado con mes ${S.month-1}</small></span><b>${delta>0?"+":""}${delta.toFixed(1)} ${unit}</b></div>`;}).filter(Boolean);
+  $("measureChanges").innerHTML=S.month>1?(changes.length?`<p class="muted">Cambio respecto al mes anterior</p>${changes.join("")}`:`<p class="muted">Añade medidas del mes anterior para ver los cambios.</p>`):`<p class="muted">Cuando registres el siguiente mes podrás comparar tus medidas.</p>`;
   $("notes").value = (S.months[m] || S.months[String(m)] || {}).notes || "";
   drawWeightChart();
   PHOTOS.forEach(async ([id, label]) => {
@@ -366,6 +370,88 @@ async function renderCompare() {
   if (a) { if (urlA) { a.src = urlA; a.style.opacity = 1; } else { a.removeAttribute("src"); a.style.opacity = 0.2; } }
   if (b) { if (urlB) { b.src = urlB; b.style.opacity = 1; } else { b.removeAttribute("src"); b.style.opacity = 0.2; } }
   if ($("cmpBLabel")) $("cmpBLabel").textContent = "Mes " + S.month;
+}
+
+function allExerciseRecords() {
+  const out = new Map();
+  const add = (ex) => { if (ex && ex.id) out.set(String(ex.id), {id:String(ex.id),name:ex.name || ex.id,muscle:ex.muscle || muscleGroup(ex.name) || "Otros",reps:ex.reps || ""}); };
+  (S.routine || []).forEach(d => (d.exercises || []).forEach(add));
+  Object.values(PROGRAM).forEach(days => days.forEach(d => d.exercises.forEach(a => add({id:a[0],name:a[1],muscle:a[2],reps:a[4]}))));
+  Object.values(S.extras || {}).forEach(arr => (arr || []).forEach(add));
+  return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name,"es"));
+}
+function parseLogEntries() {
+  const names = new Map(allExerciseRecords().map(x=>[x.id,x]));
+  const out=[];
+  Object.entries(S.logs || {}).forEach(([key,val])=>{
+    const [week,day,id,set] = key.split(":");
+    if (!val || (!val.kg && !val.reps)) return;
+    const baseId = id.replace(/~alt$/,""), ex=names.get(baseId) || {id:baseId,name:baseId,muscle:"Otros",reps:""};
+    out.push({week:+week,day:+day,id:baseId,set:+set,kg:parseFloat(String(val.kg||"").replace(",",".")),reps:parseFloat(String(val.reps||"").replace(",",".")),name:ex.name,muscle:ex.muscle || muscleGroup(ex.name)});
+  });
+  return out;
+}
+function loadRecommendation(id, range) {
+  const entries=parseLogEntries().filter(x=>x.id===String(id) && x.kg>0 && x.reps>0).sort((a,b)=>b.week-a.week || b.day-a.day || a.set-b.set);
+  if (!entries.length) return "Primera sesión: registra una carga cómoda y deja repeticiones en reserva.";
+  const latest=entries[0], m=String(range||"").match(/(\d+)\s*[–-]\s*(\d+)/), top=m?+m[2]:null;
+  if (top && latest.reps>=top) {
+    const next=Math.round((latest.kg+Math.max(.5,latest.kg*.025))*2)/2;
+    return `Último registro: ${latest.kg} kg × ${latest.reps}. Si la técnica fue sólida y te quedaron reps en reserva, prueba ${next} kg.`;
+  }
+  return `Último registro: ${latest.kg} kg × ${latest.reps}. Intenta mejorar 1 repetición manteniendo la técnica antes de subir el peso.`;
+}
+function muscleGroup(raw) {
+  const x=String(raw||"").toLowerCase();
+  if (/pecho|pectoral/.test(x)) return "Pecho";
+  if (/espalda|dorsal|remo|jal[oó]n/.test(x)) return "Espalda";
+  if (/hombro|delto|trapecio/.test(x)) return "Hombros";
+  if (/b[ií]ceps/.test(x)) return "Bíceps";
+  if (/tr[ií]ceps/.test(x)) return "Tríceps";
+  if (/cu[aá]dr|sentadilla|prensa|zancada/.test(x)) return "Cuádriceps";
+  if (/isquio|femoral|rumano/.test(x)) return "Isquios";
+  if (/gl[uú]te|hip thrust|abductor/.test(x)) return "Glúteos";
+  if (/gemelo|pantorrilla/.test(x)) return "Gemelos";
+  if (/abdomen|core|crunch/.test(x)) return "Abdomen";
+  return "Otros";
+}
+function renderPerformance() {
+  const logs=parseLogEntries(), sessions=Object.keys(S.done||{}).filter(k=>S.done[k]);
+  const currentWeek=+S.week||1, thisWeek=logs.filter(x=>x.week===currentWeek);
+  const totalSets=logs.length, best=logs.filter(x=>x.kg>0&&x.reps>0).reduce((a,x)=>Math.max(a,x.kg*(1+x.reps/30)),0);
+  const trainedDays=sessions.length;
+  $("statTiles").innerHTML=`<div class="stat-tile"><b>${trainedDays}</b><span>Sesiones completadas</span></div><div class="stat-tile"><b>${totalSets}</b><span>Series registradas</span></div><div class="stat-tile"><b>${thisWeek.length}</b><span>Series en semana ${currentWeek}</span></div><div class="stat-tile"><b>${best?Math.round(best):"—"}</b><span>1RM estimado más alto (kg)</span></div>`;
+  const today=new Date(); today.setHours(0,0,0,0); const days=[];
+  for(let i=27;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push(d);}
+  const datesDone=new Set(Object.values(S.done||{}).filter(v=>typeof v==="string"));
+  $("activityCalendar").innerHTML=days.map(d=>{const key=d.toLocaleDateString("sv-SE");return `<div class="cal-day${datesDone.has(key)?" done":""}${key===dayStr()?" today":""}" title="${key}">${d.getDate()}</div>`;}).join("");
+  $("calendarSummary").textContent=`${days.filter(d=>datesDone.has(d.toLocaleDateString("sv-SE"))).length} sesiones marcadas en los últimos 28 días.`;
+  const volumes={}; thisWeek.forEach(x=>{const g=muscleGroup(x.muscle);volumes[g]=(volumes[g]||0)+1;});
+  const sorted=Object.entries(volumes).sort((a,b)=>b[1]-a[1]);
+  $("muscleVolume").innerHTML=sorted.length?sorted.map(([g,n])=>`<div class="mini-row"><span>${esc(g)}</span><b>${n} series</b></div>`).join():`<p class="muted">Registra tus series para ver el volumen semanal.</p>`;
+  const records={}; logs.filter(x=>x.kg>0&&x.reps>0).forEach(x=>{const score=x.kg;if(!records[x.id]||score>records[x.id].score)records[x.id]={...x,score};});
+  const prs=Object.values(records).sort((a,b)=>b.score-a.score).slice(0,8);
+  $("personalRecords").innerHTML=prs.length?prs.map(x=>`<div class="mini-row"><span>${esc(x.name)}<small>${x.kg} kg × ${x.reps} · semana ${x.week}</small></span><b>${x.score} kg</b></div>`).join():`<p class="muted">Aún no hay registros suficientes para calcular récords.</p>`;
+  const exercises=allExerciseRecords(); const select=$("historyExercise"), old=select.value;
+  select.innerHTML=exercises.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+  if(exercises.some(x=>x.id===old))select.value=old;
+  renderExerciseHistory(); renderLibrary();
+  const r=S.recovery?.[dayStr()]||{};
+  ["recSleep","recEnergy","recSoreness","recMood","recNotes"].forEach((id,i)=>{const el=$(id);if(el && document.activeElement!==el)el.value=[r.sleep||"",r.energy||"",r.soreness||"",r.mood||"",r.notes||""][i];});
+  const allRec=Object.entries(S.recovery||{}).sort((a,b)=>b[0].localeCompare(a[0]));
+  $("recoverySummary").textContent=allRec.length?`Último registro: ${allRec[0][0]} · energía ${allRec[0][1].energy||"—"}/5 · agujetas ${allRec[0][1].soreness||"—"}/5.`:"Todavía no has guardado registros de recuperación.";
+  const phase=phaseOf(currentWeek), phaseNames={intro:"Entrada",base:"Base",sube:"Volumen +",sube2:"Volumen ++",pico:"Pico"};
+  $("phasePanel").innerHTML=`<b>${phaseNames[phase]||phase}</b><p class="muted">Semana ${currentWeek} de 12. ${phaseNote(currentWeek)[1]}</p><div class="bar" style="height:7px;background:#ffffff20;border-radius:9px;overflow:hidden"><span style="display:block;width:${currentWeek/12*100}%;height:100%;background:var(--acc)"></span></div>`;
+}
+function renderExerciseHistory(){
+  const id=$("historyExercise")?.value; if(!id)return;
+  const rows=parseLogEntries().filter(x=>x.id===id).sort((a,b)=>b.week-a.week||b.day-a.day||a.set-b.set).slice(0,20);
+  $("exerciseHistory").innerHTML=rows.length?rows.map(x=>`<div class="mini-row"><span>Semana ${x.week} · Día ${x.day}<small>Serie ${x.set+1}</small></span><b>${x.kg||"—"} kg × ${x.reps||"—"}</b></div>`).join():`<p class="muted">Todavía no hay historial para este ejercicio.</p>`;
+}
+function renderLibrary(){
+  const q=($("librarySearch")?.value||"").toLowerCase();
+  const rows=allExerciseRecords().filter(x=>(x.name+" "+x.muscle).toLowerCase().includes(q)).slice(0,40);
+  $("exerciseLibrary").innerHTML=rows.length?rows.map(x=>`<div class="mini-row"><span>${esc(x.name)}<small>${esc(x.muscle)} · ${esc(x.reps||"Rango no definido")}</small></span><span class="tag">${esc(muscleGroup(x.muscle))}</span></div>`).join():`<p class="muted">No se encontraron ejercicios.</p>`;
 }
 
 function renderPdf() {
@@ -529,6 +615,7 @@ function onClick(e) {
   if (t.dataset.week) { S.week = +t.dataset.week; save(); render(); return; }
   if (t.dataset.day) { S.day = +t.dataset.day; save(); render(); return; }
   if (t.dataset.month) { S.month = +t.dataset.month; render(); return; }
+  if (t.id === "saveRecovery") { S.recovery = S.recovery || {}; S.recovery[dayStr()] = {sleep:$("recSleep").value,energy:$("recEnergy").value,soreness:$("recSoreness").value,mood:$("recMood").value,notes:$("recNotes").value}; save(); renderPerformance(); toast("Recuperación guardada"); return; }
   if (t.id === "hideHint") { S.hint = false; save(); render(); return; }
   if (t.dataset.rename) {
     const block = blockOf(S.week);
@@ -550,6 +637,8 @@ function onClick(e) {
     save(); render(); toast("Kilos copiados");
     return;
   }
+  if (t.dataset.customAddset) { const ex=(S.routine?.[S.day-1]?.exercises||[]).find(x=>String(x.id)===t.dataset.customAddset); if(ex){ex.sets=Math.min(10,(parseInt(ex.sets,10)||3)+1);save();render();} return; }
+  if (t.dataset.customRemoveset) { const ex=(S.routine?.[S.day-1]?.exercises||[]).find(x=>String(x.id)===t.dataset.customRemoveset); if(ex){ex.sets=Math.max(1,(parseInt(ex.sets,10)||3)-1);save();render();} return; }
   if (t.dataset.addset) {
     const k = S.week + ":" + S.day + ":" + t.dataset.addset;
     S.extraSets[k] = (S.extraSets[k] || 0) + 1;
@@ -613,13 +702,9 @@ function onInput(e) {
     S.logs[k][el.dataset.field] = el.value.replace(/[^\d.,]/g, "");
     save();
     if (el.dataset.field === "kg" && el.value) {
-      const list = exercises(blockOf(S.week), S.day);
+      const list = (S.routine || [])[S.day-1]?.exercises || [];
       let planned = 0, done = 0;
-      list.forEach((ex) => {
-        const n = setPlans(ex, S.week).length;
-        planned += n;
-        for (let i = 0; i < n; i++) if (S.logs[logKey(S.week, S.day, ex.id, i)]?.kg) done++;
-      });
+      list.forEach((ex) => { const n=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3)); planned+=n; const eid=S.altOn?.[S.week+":"+S.day+":"+ex.id]?ex.id+"~alt":ex.id; for(let i=0;i<n;i++) if(S.logs[logKey(S.week,S.day,eid,i)]?.kg) done++; });
       const pct = $("sessionHead")?.querySelector(".pct");
       if (pct) {
         const p = planned ? Math.round((done / planned) * 100) : 0;
@@ -717,6 +802,8 @@ $("importFile")?.addEventListener("change", (e) => {
 document.addEventListener("click", onClick);
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
+document.addEventListener("change", (e) => { if (e.target.id === "historyExercise") renderExerciseHistory(); });
+document.addEventListener("input", (e) => { if (e.target.id === "librarySearch") renderLibrary(); });
 
 // Android back: close modal first
 document.addEventListener("backbutton", (e) => {
@@ -788,7 +875,7 @@ function renderSetup() {
           ${(d.exercises || []).map((ex, j) => `<div class="grid2" style="margin-top:8px">
             <input data-su-ex="${i}" data-j="${j}" data-f="name" value="${esc(ex.name)}" placeholder="Ejercicio">
             <input data-su-ex="${i}" data-j="${j}" data-f="reps" value="${esc(ex.reps)}" placeholder="Reps 8–10">
-          </div><input data-su-ex="${i}" data-j="${j}" data-f="alt" value="${esc(ex.alt || "")}" placeholder="Alternativa (opcional)" style="margin-top:6px">`).join("")}
+          </div><input data-su-ex="${i}" data-j="${j}" data-f="muscle" value="${esc(ex.muscle || "")}" placeholder="Grupo muscular (ej. Pecho, espalda, cuádriceps)" style="margin-top:6px;width:100%"><input data-su-ex="${i}" data-j="${j}" data-f="alt" value="${esc(ex.alt || "")}" placeholder="Alternativa (opcional)" style="margin-top:6px">`).join("")}
           <p></p><button type="button" class="dash" data-su-add="${i}">Añadir ejercicio</button>`}
       </section>`).join("") +
       `<button type="button" class="heat" id="suDone">Empezar</button><button type="button" class="quiet" id="suBack">Atrás</button>`;
@@ -819,6 +906,7 @@ function grabSetup() {
     if (!ex) return;
     if (el.dataset.f === "name") ex.name = el.value;
     if (el.dataset.f === "reps") ex.reps = el.value;
+    if (el.dataset.f === "muscle") ex.muscle = el.value;
     if (el.dataset.f === "alt") ex.alt = el.value;
   });
 }
@@ -857,23 +945,22 @@ function renderMyHoy() {
     const on = !!alt && !!S.altOn[S.week + ":" + S.day + ":" + ex.id];
     return { alt, on, vid: on ? ex.id + "~alt" : ex.id, vname: on ? alt : ex.name };
   };
-  let done = 0;
-  list.forEach((ex) => { if (S.logs[logKey(S.week, S.day, variant(ex).vid, 0)]?.kg) done++; });
-  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+  let done = 0, planned = 0;
+  list.forEach((ex) => { const n=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3)); planned+=n; for(let i=0;i<n;i++) if(S.logs[logKey(S.week,S.day,variant(ex).vid,i)]?.kg) done++; });
+  const pct = planned ? Math.round((done / planned) * 100) : 0;
   $("sessionHead").innerHTML = `<div><p class="kicker">${esc(d.title)}</p><h2>${esc(d.focus || "Entreno")}</h2><p class="muted">Semana ${S.week}</p></div><b class="pct">${pct}%</b><div class="bar"><span style="width:${pct}%"></span></div>`;
   const cards = list.map((ex, idx) => {
     const v = variant(ex);
     const cur = S.logs[logKey(S.week, S.day, v.vid, 0)] || {};
     const prev = S.week > 1 ? S.logs[logKey(S.week - 1, S.day, v.vid, 0)] : null;
+    const setCount=Math.max(1,Math.min(10,parseInt(ex.sets,10)||3));
+    const setRows=Array.from({length:setCount},(_,i)=>{const val=S.logs[logKey(S.week,S.day,v.vid,i)]||{};const pv=S.week>1?S.logs[logKey(S.week-1,S.day,v.vid,i)]:null;return `<div class="set"><span>${i+1}</span><input inputmode="decimal" placeholder="${esc(pv?.kg||"kg")}" value="${esc(val.kg||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="kg"><input inputmode="decimal" placeholder="${esc(pv?.reps||"reps")}" value="${esc(val.reps||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="reps"><input inputmode="decimal" placeholder="RPE" value="${esc(val.rpe||"")}" data-log="${esc(v.vid)}" data-set="${i}" data-field="rpe"></div>`;}).join("");
     const prevLine = prev?.kg ? `<p class="prev">Semana pasada: ${esc(prev.kg)} kg × ${esc(prev.reps || "?")}</p>` : "";
+    const tip = loadRecommendation(v.vid, ex.reps);
     const pills = v.alt ? `<div class="vars"><button type="button" class="${v.on ? "" : "on"}" data-var="${esc(ex.id)}" data-v="0">Principal</button><button type="button" class="${v.on ? "on" : ""}" data-var="${esc(ex.id)}" data-v="1">Alternativa</button></div>` : "";
     return `<article class="card"><div class="exhead"><span class="num">${String(idx + 1).padStart(2, "0")}</span><div>
-      <p class="name">${esc(v.vname)}</p><p class="muted">Objetivo ${esc(ex.reps || "reps")}</p>${prevLine}</div></div>${pills}
-      <div class="cols"><span></span><span>Kg</span><span>Reps</span><span></span></div>
-      <div class="set"><span>1</span>
-        <input inputmode="decimal" placeholder="${esc(prev?.kg || "kg")}" value="${esc(cur.kg || "")}" data-log="${esc(v.vid)}" data-set="0" data-field="kg">
-        <input inputmode="decimal" placeholder="reps" value="${esc(cur.reps || "")}" data-log="${esc(v.vid)}" data-set="0" data-field="reps">
-        <em></em></div></article>`;
+      <p class="name">${esc(v.vname)}</p><p class="muted">Objetivo ${esc(ex.reps || "reps")}</p>${prevLine}${tip ? `<p class="recommend">${esc(tip)}</p>` : ""}</div></div>${pills}
+      <div class="cols"><span></span><span>Kg</span><span>Reps</span><span>RPE</span></div>${setRows}<div class="tools"><button type="button" class="ghost" data-custom-addset="${esc(ex.id)}">+ Serie</button><button type="button" class="quiet" data-custom-removeset="${esc(ex.id)}">− Serie</button></div></article>`;
   }).join("") || `<section class="card"><p class="muted">Este día no tiene ejercicios.</p></section>`;
   const isDone = !!S.done[S.week + ":" + S.day];
   const fin = list.length ? `<button type="button" class="${isDone ? "ghost" : "heat"} finish" data-finish="1">${isDone ? "Entrenado ✓ (tocar para deshacer)" : "Terminé la rutina"}</button>` : "";

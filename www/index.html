@@ -208,6 +208,10 @@ button:active{transform:scale(.95);filter:brightness(1.2)}
 select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mist) 50%),linear-gradient(135deg,var(--mist) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
 @media(max-width:380px){.cols,.set{grid-template-columns:1rem minmax(0,1fr) minmax(0,1fr) 3rem;gap:5px}.alt-grid input{font-size:10px;padding:8px 4px}.dot i{width:27px;height:27px}}
 
+
+.trend-chart{display:block;width:100%;height:auto;min-height:132px;overflow:visible;margin-top:8px}
+.insights{display:grid;gap:8px}.insight-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.insight-row:last-child{border:0}.insight-mark{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc-t);font-weight:900}.backup-note{font-size:13px;color:var(--acc-t);margin:8px 0 0}.card{transition:transform .2s ease,opacity .2s ease}.exercise-option,.exercise-picker-trigger,input,select,textarea{transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc-t);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 20%,transparent)}button:focus-visible{outline:2px solid var(--acc-t);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.card,.trend-chart,button,input,select,textarea{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -276,6 +280,9 @@ select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(
   <section class="card streak-panel" id="streakPanel" aria-live="polite"></section>
   <div class="stat-grid" id="statTiles"></div>
   <section class="card"><h3>Calendario de actividad</h3><p class="muted">Últimos 28 días</p><div class="calendar" id="activityCalendar"></div><p class="muted" id="calendarSummary"></p></section>
+  <section class="card"><h3>Progreso inteligente</h3><div id="performanceInsights" class="insights"><p class="muted">Tus mejoras aparecerán cuando registres varias sesiones.</p></div></section>
+  <section class="card"><h3>Volumen de entrenamiento</h3><p class="muted">Trabajo total registrado por semana (kg × repeticiones).</p><div id="volumeChart"></div></section>
+  <section class="card"><h3 id="strengthChartLabel">Fuerza estimada por ejercicio</h3><p class="muted">Estimación orientativa basada en tus mejores series; no es una medición directa de fuerza máxima.</p><div id="strengthChart"></div></section>
   <section class="card"><h3>Récords personales</h3><div class="mini-list" id="personalRecords"></div></section>
   <section class="card"><h3>Historial por ejercicio</h3>
     <label>Selecciona ejercicio</label><button type="button" class="exercise-picker-trigger" id="historyExerciseBtn">Selecciona un ejercicio de tu rutina</button>

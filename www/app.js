@@ -111,10 +111,13 @@ let S = {
   weeklyWeight: {}, months: {}, hint: true, restSecs: 90,
   accent: "rojo", done: {}, altOn: {}, gymOn: true, gymTime: "18:00", notifTimer: true, permAsked: false, onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1, recovery: {},
 };
+let recoveredFromBackup = false;
 try {
   const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || "{}";
   Object.assign(S, JSON.parse(raw));
-} catch (e) {}
+} catch (e) {
+  try { Object.assign(S, JSON.parse(localStorage.getItem(KEY + ".bak") || "{}")); recoveredFromBackup = true; } catch (_) {}
+}
 
 let timerId = null;
 let timerLeft = 0;
@@ -202,7 +205,23 @@ function maybeRemind() {
 
 function save() {
   const { view, month, ...rest } = S;
-  localStorage.setItem(KEY, JSON.stringify(rest));
+  const payload = JSON.stringify(rest);
+  try {
+    const previous = localStorage.getItem(KEY);
+    if (previous && previous !== payload && !recoveredFromBackup) {
+      try { JSON.parse(previous); localStorage.setItem(KEY + ".bak", previous); } catch (_) { /* never replace a valid recovery copy with corrupt data */ }
+    }
+    localStorage.setItem(KEY, payload);
+    if (localStorage.getItem(KEY) !== payload) throw new Error("No se pudo verificar el guardado");
+    S.storageError = false;
+    recoveredFromBackup = false;
+    return true;
+  } catch (err) {
+    S.storageError = true;
+    console.error("ProgressFitt storage error", err);
+    if (typeof toast === "function") toast("No se pudo guardar. Exporta un backup y libera espacio.");
+    return false;
+  }
 }
 function blockOf(w) { return w <= 5 ? "fundacion" : "rampa"; }
 function phaseOf(w) {
@@ -393,19 +412,31 @@ function parseLogEntries() {
     const [week,day,id,set] = key.split(":");
     if (!val || (!val.kg && !val.reps)) return;
     const baseId = id.replace(/~alt\d*$/,""), ex=names.get(baseId) || {id:baseId,name:baseId,muscle:"Otros",reps:""};
-    out.push({week:+week,day:+day,id:baseId,set:+set,kg:parseFloat(String(val.kg||"").replace(",",".")),reps:parseFloat(String(val.reps||"").replace(",",".")),name:ex.name,muscle:ex.muscle || muscleGroup(ex.name)});
+    out.push({week:+week,day:+day,id:baseId,variantId:id,set:+set,kg:parseFloat(String(val.kg||"").replace(",",".")),reps:parseFloat(String(val.reps||"").replace(",",".")),rpe:parseFloat(String(val.rpe||"").replace(",",".")),name:ex.name,muscle:ex.muscle || muscleGroup(ex.name)});
   });
   return out;
 }
 function loadRecommendation(id, range) {
-  const entries=parseLogEntries().filter(x=>x.id===String(id) && x.kg>0 && x.reps>0).sort((a,b)=>b.week-a.week || b.day-a.day || a.set-b.set);
-  if (!entries.length) return "Primera sesión: registra una carga cómoda y deja repeticiones en reserva.";
-  const latest=entries[0], m=String(range||"").match(/(\d+)\s*[–-]\s*(\d+)/), top=m?+m[2]:null;
-  if (top && latest.reps>=top) {
-    const next=Math.round((latest.kg+Math.max(.5,latest.kg*.025))*2)/2;
-    return `Último registro: ${latest.kg} kg × ${latest.reps}. Si la técnica fue sólida y te quedaron reps en reserva, prueba ${next} kg.`;
+  const entries = parseLogEntries().filter(x => (x.variantId === String(id) || x.id === String(id)) && x.kg > 0 && x.reps > 0)
+    .sort((a,b) => b.week-a.week || b.day-a.day || b.set-a.set);
+  if (!entries.length) return "Primera sesión: registra tus cargas y repeticiones para crear una referencia.";
+  const latest = entries[0];
+  const session = entries.filter(x => x.week === latest.week && x.day === latest.day);
+  const m = String(range || "").match(/(\d+)\s*[–-]\s*(\d+)/);
+  const low = m ? +m[1] : null, high = m ? +m[2] : null;
+  const bestRpe = session.reduce((v,x) => Math.max(v, Number.isFinite(x.rpe) ? x.rpe : 0), 0);
+  const allAtTop = high && session.length && session.every(x => x.reps >= high);
+  const belowRange = low && session.some(x => x.reps < low);
+  if (belowRange || bestRpe >= 10) {
+    return `Última sesión: ${latest.kg} kg. Prioriza repetir la carga con más control; si no alcanzaste el rango o llegaste al fallo antes de tiempo, reduce 2–5%.`;
   }
-  return `Último registro: ${latest.kg} kg × ${latest.reps}. Intenta mejorar 1 repetición manteniendo la técnica antes de subir el peso.`;
+  if (allAtTop && bestRpe > 0 && bestRpe <= 8) {
+    const next = Math.round((latest.kg * 1.025) * 2) / 2;
+    return `¡Rango completado! Si todas las series fueron sólidas, prueba aproximadamente ${next} kg la próxima sesión (+2,5%).`;
+  }
+  if (allAtTop) return `Completaste el rango alto. Repite ${latest.kg} kg una vez más con RPE 8 o menor antes de subir la carga.`;
+  if (high) return `Siguiente objetivo: conserva ${latest.kg} kg e intenta sumar 1 repetición por serie sin superar tu RPE objetivo.`;
+  return `Último registro: ${latest.kg} kg × ${latest.reps}. Busca una pequeña mejora manteniendo una ejecución controlada.`;
 }
 function muscleGroup(raw) {
   const x=String(raw||"").toLowerCase();
@@ -445,8 +476,48 @@ function openExercisePicker() {
   $("exercisePicker").classList.add("show");
 }
 
+function svgTrend(points, suffix, label) {
+  if (!points.length) return `<p class="muted">Aún no hay datos suficientes para mostrar ${label.toLowerCase()}.</p>`;
+  const W=320,H=132,pad=22, vals=points.map(p=>p.v), min=Math.min(...vals), max=Math.max(...vals), span=max-min||1;
+  const x=i=>pad+(points.length===1?(W-pad*2)/2:i*(W-pad*2)/(points.length-1));
+  const y=v=>H-pad-((v-min)/span)*(H-pad*2);
+  const path=points.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const circles=points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--acc)"/><text x="${x(i)}" y="${H-3}" text-anchor="middle" font-size="9" fill="var(--mist)">S${p.w}</text>`).join('');
+  return `<svg class="trend-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"> <path d="${path}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${circles}<text x="${W-pad}" y="13" text-anchor="end" font-size="10" fill="var(--mist)">${Math.round(max*10)/10} ${suffix}</text></svg>`;
+}
+function renderPerformanceInsights(logs) {
+  const byExercise=new Map();
+  logs.filter(x=>x.kg>0&&x.reps>0).forEach(x=>{const k=x.variantId||x.id;if(!byExercise.has(k))byExercise.set(k,[]);byExercise.get(k).push(x);});
+  const insights=[];
+  byExercise.forEach(rows=>{
+    const sessions=new Map(); rows.forEach(x=>{const k=x.week+":"+x.day;if(!sessions.has(k))sessions.set(k,[]);sessions.get(k).push(x);});
+    const ordered=[...sessions.values()].sort((a,b)=>a[0].week-b[0].week||a[0].day-b[0].day);
+    if(ordered.length<2)return;
+    const score=a=>Math.max(...a.map(x=>x.kg*(1+x.reps/30)));
+    const prev=ordered[ordered.length-2],last=ordered[ordered.length-1],delta=score(last)-score(prev);
+    const pct=score(prev)>0?delta/score(prev)*100:0;
+    if(pct>1) insights.push({name:last[0].name,msg:`Mejora estimada de ${pct.toFixed(1)}% en ${last[0].name}.`});
+    else if(pct< -3) insights.push({name:last[0].name,msg:`El rendimiento bajó en ${last[0].name}. Revisa descanso, recuperación y consistencia antes de forzar la carga.`});
+  });
+  const box=$("performanceInsights");
+  if(box) box.innerHTML=insights.length?insights.slice(0,5).map(x=>`<div class="insight-row"><span class="insight-mark">↗</span><span>${esc(x.msg)}</span></div>`).join(''):`<p class="muted">Cuando tengas varias sesiones registradas, aquí aparecerán mejoras y cambios de rendimiento. Una sesión aislada no basta para sacar conclusiones.</p>`;
+}
+function renderProgressCharts(logs) {
+  const weekly=new Map();
+  logs.filter(x=>x.kg>0&&x.reps>0).forEach(x=>weekly.set(x.week,(weekly.get(x.week)||0)+x.kg*x.reps));
+  const volume=[...weekly.entries()].sort((a,b)=>a[0]-b[0]).slice(-8).map(([w,v])=>({w,v}));
+  const volumeEl=$("volumeChart"); if(volumeEl) volumeEl.innerHTML=svgTrend(volume,"kg·reps","Volumen semanal");
+  const selected=S.historyExercise;
+  const strength=logs.filter(x=>x.id===selected&&x.kg>0&&x.reps>0);
+  const bestByWeek=new Map(); strength.forEach(x=>{const e=x.kg*(1+x.reps/30);bestByWeek.set(x.week,Math.max(bestByWeek.get(x.week)||0,e));});
+  const pts=[...bestByWeek.entries()].sort((a,b)=>a[0]-b[0]).slice(-8).map(([w,v])=>({w,v}));
+  const strengthEl=$("strengthChart"); if(strengthEl) strengthEl.innerHTML=svgTrend(pts,"kg","Fuerza estimada");
+  const label=$("strengthChartLabel"); if(label){const ex=allExerciseRecords().find(x=>x.id===selected);label.textContent=ex?`Fuerza estimada · ${ex.name}`:"Fuerza estimada por ejercicio";}
+}
+
 function renderPerformance() {
   const logs=parseLogEntries(), sessions=Object.keys(S.done||{}).filter(k=>S.done[k]);
+  renderPerformanceInsights(logs);
   const currentWeek=+S.week||1, thisWeek=logs.filter(x=>x.week===currentWeek);
   const totalSets=logs.length, best=logs.filter(x=>x.kg>0&&x.reps>0).reduce((a,x)=>Math.max(a,x.kg*(1+x.reps/30)),0);
   const trainedDays=sessions.length;
@@ -466,13 +537,15 @@ function renderPerformance() {
   if (!S.historyExercise || !exercises.some(x=>x.id===S.historyExercise)) S.historyExercise = exercises[0]?.id || "";
   const selected = exercises.find(x=>x.id===S.historyExercise);
   $("historyExerciseBtn").textContent = selected ? selected.name : "Selecciona un ejercicio de tu rutina";
-  renderExerciseHistory(); renderLibrary();
+  renderExerciseHistory(); renderLibrary(); renderProgressCharts(logs);
   const r=S.recovery?.[dayStr()]||{};
   ["recSleep","recEnergy","recSoreness","recMood","recNotes"].forEach((id,i)=>{const el=$(id);if(el && document.activeElement!==el)el.value=[r.sleep||"",r.energy||"",r.soreness||"",r.mood||"",r.notes||""][i];});
   const allRec=Object.entries(S.recovery||{}).sort((a,b)=>b[0].localeCompare(a[0]));
   $("recoverySummary").textContent=allRec.length?`Último registro: ${allRec[0][0]} · energía ${allRec[0][1].energy||"—"}/5 · agujetas ${allRec[0][1].soreness||"—"}/5.`:"Todavía no has guardado registros de recuperación.";
   const phase=phaseOf(currentWeek), phaseNames={intro:"Entrada",base:"Base",sube:"Volumen +",sube2:"Volumen ++",pico:"Pico"};
-  $("phasePanel").innerHTML=`<b>${phaseNames[phase]||phase}</b><p class="muted">Semana ${currentWeek} · programa continuo, sin límite de semanas. ${phaseNote(currentWeek)[1]}</p>`;
+  const backupAge=S.lastBackupAt?daysBetween(S.lastBackupAt,dayStr()):999;
+  const backupNote=backupAge>=30?`<p class="backup-note">Consejo: exporta una copia de seguridad. Tu progreso se guarda en este teléfono.</p>`:`<p class="muted">Copia local${S.lastBackupAt?` · último backup ${S.lastBackupAt}`:" · recuerda exportar periódicamente"}.</p>`;
+  $("phasePanel").innerHTML=`<b>${phaseNames[phase]||phase}</b><p class="muted">Semana ${currentWeek} · programa continuo, sin límite de semanas. ${phaseNote(currentWeek)[1]}</p>${backupNote}`;
 }
 function renderExerciseHistory(){
   const id=S.historyExercise; if(!id){$("exerciseHistory").innerHTML=`<p class="muted">Añade ejercicios a tu rutina para crear tu historial personal.</p>`;return;}
@@ -581,6 +654,7 @@ function exportBackup() {
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: "Backup ProgressFitt" });
+        S.lastBackupAt = dayStr(); save();
         return;
       }
     } catch (e) {}
@@ -590,6 +664,7 @@ function exportBackup() {
     a.download = file.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    S.lastBackupAt = dayStr(); save();
     toast("Backup exportado");
   })();
 }
@@ -600,7 +675,8 @@ function importBackupFile(file) {
     try {
       const data = JSON.parse(reader.result);
       const state = data.state || data;
-      if (!state || typeof state !== "object") throw new Error("formato");
+      if (!state || typeof state !== "object" || Array.isArray(state) || (!state.logs && !state.routine && !state.week)) throw new Error("formato");
+      if (!confirm("Importar esta copia reemplazará los datos actuales. ¿Continuar?")) return;
       Object.assign(S, state);
       S.view = "hoy";
       save();

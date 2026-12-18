@@ -2,13 +2,16 @@
 
 Aplicación fitness offline basada en HTML, CSS, JavaScript y Capacitor 6.
 
-## Funciones principales
-- Rutinas personalizadas y programa de 12 semanas.
-- Registro de kilos, repeticiones, RPE y series.
-- Progresión sugerida, récords e historial por ejercicio.
-- Estadísticas de volumen, calendario y recuperación.
+## Funciones
+- Rutina personalizable con semanas ilimitadas.
+- Registro de cargas, repeticiones, series y RPE (1–10; 10 = fallo).
+- Hasta tres alternativas por ejercicio.
+- Sugerencias de progresión, récords e historial dinámico basado en la rutina del usuario.
+- Racha de constancia con indicador de fuego progresivo.
 - Seguimiento corporal con peso, medidas y fotografías.
-- Exportación/importación de backup local.
+- Consejos de recuperación en días de descanso.
+- Ajustes visuales y notificaciones configurables.
+- Exportación e importación de copia de seguridad local.
 
 ## Desarrollo
 ```bash
@@ -17,6 +20,6 @@ npx cap add android
 npx cap sync android
 ```
 
-Para compilar el APK de depuración, abre el workflow **Build APK** en GitHub Actions.
+Para compilar el APK de depuración, abre **Actions → Build APK** en GitHub.
 
-**Datos:** la aplicación guarda los registros localmente en el dispositivo. Esta versión no incorpora sincronización en la nube. Haz backups periódicos.
+**Privacidad:** la aplicación guarda los registros localmente en el dispositivo. No incorpora cuentas ni sincronización en la nube. Exporta copias de seguridad periódicamente.

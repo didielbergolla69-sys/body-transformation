@@ -1,22 +1,24 @@
-# ProgressFitt 2.0.0
+# ProgressFitt 2.0.1
 
-## Novedades
-- Nueva pestaña **Análisis** con resumen de sesiones y series registradas.
-- Calendario de actividad de los últimos 28 días.
-- Volumen semanal agrupado por grupo muscular (estimado a partir de la descripción del ejercicio).
-- Récords personales por ejercicio y estimación de 1RM (Epley; orientativa).
-- Historial de cargas y repeticiones por ejercicio.
-- Biblioteca local que reúne ejercicios del plan y de las rutinas configuradas.
-- Registro diario de sueño, energía, agujetas, motivación y notas.
-- Panel de fase y semana del programa.
-- Recomendaciones conservadoras de progresión según el último registro y el rango de repeticiones.
-- Las rutinas personalizadas ahora permiten registrar varias series (3 por defecto), añadir/quitar series y anotar RPE.
-- Comparación de medidas corporales entre meses.
+## Cambios de esta versión
+- La planificación continúa sin límite de semanas; al terminar el domingo avanza a la siguiente semana.
+- Racha de constancia en Análisis con llama de tamaño progresivo; los días de descanso programados no rompen la racha.
+- Se eliminó el campo de repeticiones al crear ejercicios. Las repeticiones se siguen registrando durante el entrenamiento.
+- Cada ejercicio admite hasta tres alternativas, mostradas en una fila y seleccionables durante la sesión.
+- Campo RPE numérico de 1 a 10, con límite validado; RPE 10 representa el fallo.
+- Un solo selector de días: los indicadores inferiores son interactivos y muestran entrenamiento completado, descanso o pendiente.
+- Historial y biblioteca se alimentan únicamente de los ejercicios de la rutina personal del usuario.
+- Se retiraron las descripciones/clasificaciones biomecánicas de la biblioteca.
+- Selector de ejercicios con ventana propia y estilo integrado en ProgressFitt, sin menú nativo de Android.
+- Ajustes de notificaciones convertidos en interruptores; pestaña Más agrupada y simplificada.
+- En días de descanso se oculta Añadir ejercicio y se muestran consejos variados de recuperación.
+- El color elegido por cada usuario se conserva en todos los estados e indicadores.
+- Se mantiene la clave local `progressfitt-v1` para conservar los datos existentes.
 
-## Compatibilidad
-- Se conserva la clave local `progressfitt-v1` para mantener los datos existentes.
-- No se añade sincronización en la nube.
-- No se ha cambiado el programa base de 12 semanas.
+## Compatibilidad y privacidad
+- Aplicación offline con datos locales en el dispositivo.
+- No se añade cuenta ni sincronización en la nube.
+- Se conserva la compatibilidad con las copias de seguridad JSON existentes.
 
 ## Compilación Android
-El repositorio incluye el workflow de GitHub Actions `.github/workflows/build-apk.yml`. Ejecuta el workflow manualmente desde **Actions → Build APK → Run workflow** o haz push a `main`.
+Ejecuta **Actions → Build APK → Run workflow** en GitHub. El APK se publica como Artifact al terminar correctamente.

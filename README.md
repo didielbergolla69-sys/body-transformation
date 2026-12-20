@@ -1,4 +1,4 @@
-# ProgressFitt 3.0.0
+# ProgressFitt 3.2.0
 
 Offline Android workout tracker built with **Capacitor 6** + plain HTML/CSS/JS.
 
@@ -11,6 +11,7 @@ Offline Android workout tracker built with **Capacitor 6** + plain HTML/CSS/JS.
 - JSON backup export/import
 - Dark glass UI with accent colors
 - Spanish / English UI
+- **Pro** (`www/pro.js`): temas, plantillas, rutinas múltiples, analítica avanzada, objetivos, notas, backup automático, CSV/PDF
 - **No login, no ads, no cloud** — data stays on the device
 
 ## Requirements

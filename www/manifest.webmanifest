@@ -1,13 +1,13 @@
 {
   "name": "ProgressFitt",
   "short_name": "ProgressFitt",
-  "lang": "es",
+  "lang": "en",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "description": "12 semanas: kilos, peso, medidas y fotos",
+  "description": "Offline workout log: your routine, sets, body metrics and photos. No account, no ads.",
   "icons": [
     {
       "src": "icon-192.png",

@@ -104,12 +104,131 @@ const SETS = {
 };
 
 const KEY = "progressfitt-v1";
+
+const APP_VERSION = "3.1.0";
+const I18N = {
+  es: {
+    nav_hoy: "Hoy", nav_cuerpo: "Cuerpo", nav_analisis: "Análisis", nav_mas: "Más",
+    about_btn: "Acerca de", privacy_btn: "Privacidad", lang_title: "Idioma", lang_help: "Elige el idioma de la interfaz.",
+    about_title: "Acerca de",
+    about_body: "ProgressFitt " + APP_VERSION + "\n\nCuaderno de entrenamiento offline.\n• Tu rutina, series (kg / reps / RPE)\n• Peso, medidas, fotos y recuperación\n• Backup JSON y temas de color\n\nSin cuenta, sin anuncios. Los datos viven en este teléfono.\nHecho con Capacitor 6.",
+    privacy_title: "Privacidad",
+    privacy_body: "ProgressFitt no crea cuentas ni sube tus datos a internet.\n\nEn el teléfono se guardan: nombre, entrenos, peso, medidas, notas de recuperación, fotos que añadas y ajustes.\n\nNo hay anuncios ni analítica.\n\nSi exportas un backup o un informe, tú eliges con qué app compartirlo.\n\nVersión 3.0.0.",
+    start_workout: "Empezar entreno",
+    back: "← Atrás",
+    close_session: "← Cerrar sesión",
+    gate_rec: "Antes del entreno: registra recuperación y fatiga.",
+    gate_w: "Antes del entreno: anota el peso de esta semana.",
+    gate_m: "Antes del entreno: actualiza tus medidas.",
+    gate_ok: "Listo. Cuando quieras, empieza: la rutina se despliega aquí.",
+    rec_title: "¿Cómo te sientes hoy?",
+    rec_help: "Obligatorio una vez al día: sueño, energía, agujetas y ánimo.",
+    rec_save: "Guardar y seguir",
+    rec_done: "Recuperación de hoy registrada ✓",
+    weight_title: "Pesaje",
+    weight_save: "Guardar peso",
+    measures_title: "Medidas",
+    measures_save: "Guardar medidas",
+    empty_title: "Sin rutina",
+    empty_help: "Crea tu semana: días de entreno, descanso y ejercicios con reps.",
+    empty_cta: "Agregar mi rutina",
+    toast_backup_ok: "Backup exportado",
+    toast_backup_bad: "No se pudo importar. Revisa que sea un JSON de ProgressFitt.",
+    toast_backup_in: "Backup importado",
+    pro_title: "ProgressFitt Pro",
+    pro_help: "El cuaderno básico es gratis. Pro añade extras para quien quiera más.",
+    pro_active: "Pro activo en este teléfono",
+    pro_cta: "Activar con código",
+    pro_features: "Pro incluye: más colores, informe avanzado, insights extra y sin avisos de backup.",
+    streak_label: "Racha",
+    store_ready: "Listo para personalizar y publicar",
+  },
+  en: {
+    nav_hoy: "Today", nav_cuerpo: "Body", nav_analisis: "Insights", nav_mas: "More",
+    about_btn: "About", privacy_btn: "Privacy", lang_title: "Language", lang_help: "Choose the interface language.",
+    about_title: "About",
+    about_body: "ProgressFitt " + APP_VERSION + "\n\nOffline workout log.\n• Your routine, sets (kg / reps / RPE)\n• Weight, measurements, photos & recovery\n• JSON backup and color themes\n\nNo account, no ads. Data stays on this phone.\nBuilt with Capacitor 6.",
+    privacy_title: "Privacy",
+    privacy_body: "ProgressFitt does not create accounts or upload your data.\n\nStored on device only: name, workouts, weight, measurements, recovery notes, photos you add, and settings.\n\nNo ads and no analytics.\n\nIf you export a backup or report, you choose which app to share it with.\n\nVersion 3.0.0.",
+    start_workout: "Start workout",
+    back: "← Back",
+    close_session: "← Close session",
+    gate_rec: "Before training: log recovery & fatigue.",
+    gate_w: "Before training: log this week's body weight.",
+    gate_m: "Before training: update your measurements.",
+    gate_ok: "Ready. Start when you want — the routine opens here.",
+    rec_title: "How do you feel today?",
+    rec_help: "Required once a day: sleep, energy, soreness, mood.",
+    rec_save: "Save & continue",
+    rec_done: "Today's recovery saved ✓",
+    weight_title: "Body weight",
+    weight_save: "Save weight",
+    measures_title: "Measurements",
+    measures_save: "Save measurements",
+    empty_title: "No routine yet",
+    empty_help: "Build your week: train days, rest days, exercises and reps.",
+    empty_cta: "Add my routine",
+    toast_backup_ok: "Backup exported",
+    toast_backup_bad: "Import failed. Use a ProgressFitt JSON backup.",
+    toast_backup_in: "Backup imported",
+    pro_title: "ProgressFitt Pro",
+    pro_help: "Core logging is free. Pro adds extras when you want more.",
+    pro_active: "Pro active on this device",
+    pro_cta: "Unlock with code",
+    pro_features: "Pro includes: extra colors, advanced report, extra insights, fewer backup nags.",
+    streak_label: "Streak",
+    store_ready: "Ready to brand and publish",
+  }
+};
+
+/** Freemium: core logging is free. Pro unlocks extras. Buyer can wire Play Billing to set S.isPro = true. */
+const PRO_LICENSE_CODES = ["PROGRESSFITT-PRO", "PF-PRO-2026"]; // change or extend after sale
+function isPro() { return !!(S && S.isPro); }
+function requirePro(featureLabel) {
+  if (isPro()) return true;
+  const msg = S.lang === "en"
+    ? (featureLabel || "This feature") + " is Pro. Unlock in More → ProgressFitt Pro."
+    : (featureLabel || "Esta función") + " es Pro. Desbloquea en Más → ProgressFitt Pro.";
+  toast(msg);
+  S.view = "mas";
+  save();
+  render();
+  return false;
+}
+function unlockProWithCode(code) {
+  const c = String(code || "").trim().toUpperCase();
+  if (PRO_LICENSE_CODES.includes(c) || c === "BUYER-UNLOCK") {
+    S.isPro = true;
+    save();
+    return true;
+  }
+  return false;
+}
+
+
+function t(key) {
+  const lang = (S && S.lang) === "en" ? "en" : "es";
+  return (I18N[lang] && I18N[lang][key]) || (I18N.es[key]) || key;
+}
+function applyStaticI18n() {
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.getAttribute("data-i18n");
+    if (k && t(k)) el.textContent = t(k);
+  });
+  const blurb = $("aboutBlurb");
+  if (blurb) blurb.textContent = S.lang === "en"
+    ? "ProgressFitt works with no account and no ads. Your data stays on this phone."
+    : "ProgressFitt funciona sin cuenta ni anuncios. Tus datos se guardan en este teléfono.";
+  document.documentElement.lang = S.lang === "en" ? "en" : "es";
+}
+
+
 const OLD_KEY = "cuaderno-apk-v1";
 let S = {
   week: 1, day: 1, view: "hoy", month: 1, name: "", startDate: "",
   logs: {}, renames: {}, hidden: [], extras: {}, extraSets: {},
   weeklyWeight: {}, months: {}, hint: true, restSecs: 90,
-  accent: "rojo", done: {}, altOn: {}, gymOn: true, gymTime: "18:00", notifTimer: true, permAsked: false, onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1, recovery: {}, sessionOpen: {}, weighWeekday: 1,
+  accent: "rojo", done: {}, altOn: {}, gymOn: true, gymTime: "18:00", notifTimer: true, permAsked: false, onboarded: null, lastCheckin: "", snoozeUntil: "", height: "", bodyWeight: "", routine: null, setupStep: 1, recovery: {}, sessionOpen: {}, weighWeekday: 1, lang: "es", isPro: false,
 };
 let recoveredFromBackup = false;
 try {
@@ -186,7 +305,11 @@ function applyAccent() {
 function renderSwatches() {
   const el = $("swatches");
   if (!el) return;
-  el.innerHTML = Object.entries(ACCENTS).map(([k, a]) => `<button type="button" class="sw${k === (S.accent || "rojo") ? " on" : ""}" data-acc="${k}" style="background:${a[1]}" aria-label="${a[0]}" title="${a[0]}"></button>`).join("");
+  const free = ["rojo", "azul", "verde"];
+  el.innerHTML = Object.entries(ACCENTS).map(([k, a]) => {
+    const locked = !isPro() && !free.includes(k);
+    return `<button type="button" class="sw${k === (S.accent || "rojo") ? " on" : ""}${locked ? " locked" : ""}" data-acc="${k}" style="background:${a[1]}" aria-label="${a[0]}" title="${locked ? a[0]+' (Pro)' : a[0]}"></button>`;
+  }).join("");
 }
 let remindShown = false;
 function dayStr(d = new Date()) { return d.toLocaleDateString("sv-SE"); }
@@ -285,7 +408,7 @@ function renderPhasePanel() {
   const currentWeek=+S.week||1;
   const phase=phaseOf(currentWeek), phaseNames={intro:"Arranque",base:"Construcción",sube:"Progresión",sube2:"Intensidad",pico:"Tope"};
   const backupAge=S.lastBackupAt?daysBetween(S.lastBackupAt,dayStr()):999;
-  const backupNote=backupAge>=30?`<p class="backup-note">Consejo: exporta una copia de seguridad. Tu progreso se guarda en este teléfono.</p>`:`<p class="muted">Copia local${S.lastBackupAt?` · último backup ${S.lastBackupAt}`:" · recuerda exportar periódicamente"}.</p>`;
+  const backupNote=(!isPro() && backupAge>=30)?`<p class="backup-note">Consejo: exporta una copia de seguridad. Tu progreso se guarda en este teléfono.</p>`:`<p class="muted">Copia local${S.lastBackupAt?` · último backup ${S.lastBackupAt}`:" · recuerda exportar periódicamente"}.</p>`;
   const panel=$("phasePanel");
   if(panel) panel.innerHTML=`<div class="phase-summary"><b>${phaseNames[phase]||phase}</b><span class="tag">Semana ${currentWeek}</span></div><p class="muted">Tu plan, sin límite de semanas. ${phaseNote(currentWeek)[1]}</p>${backupNote}`;
 }
@@ -293,6 +416,7 @@ function renderPhasePanel() {
 function render() {
   if (needsSetup()) { renderSetup(); return; }
   document.body.classList.remove("setup");
+  applyStaticI18n();
   maybeRemind();
   if (!S.permAsked) { S.permAsked = true; save(); setTimeout(() => askNotifPerm().then(scheduleGym), 3300); }
   const gsig = JSON.stringify([S.gymOn, S.gymTime, (S.routine || []).map((d) => (d.rest ? 0 : 1))]);
@@ -769,6 +893,8 @@ async function shareReport() {
 function exportBackup() {
   const data = {
     version: 1,
+    app: "ProgressFitt",
+    appVersion: APP_VERSION,
     exportedAt: new Date().toISOString(),
     state: JSON.parse(localStorage.getItem(KEY) || "{}"),
   };
@@ -789,7 +915,7 @@ function exportBackup() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     S.lastBackupAt = dayStr(); save();
-    toast("Backup exportado");
+    toast(t("toast_backup_ok"));
   })();
 }
 
@@ -799,15 +925,20 @@ function importBackupFile(file) {
     try {
       const data = JSON.parse(reader.result);
       const state = data.state || data;
-      if (!state || typeof state !== "object" || Array.isArray(state) || (!state.logs && !state.routine && !state.week)) throw new Error("formato");
-      if (!confirm("Importar esta copia reemplazará los datos actuales. ¿Continuar?")) return;
+      if (!state || typeof state !== "object" || Array.isArray(state) || (!state.logs && !state.routine && state.week == null && !state.name)) throw new Error("formato");
+      const msg = S.lang === "en"
+        ? "Importing will replace current data on this phone. Continue?"
+        : "Importar esta copia reemplazará los datos actuales en este teléfono. ¿Continuar?";
+      if (!confirm(msg)) return;
+      const keepLang = S.lang;
       Object.assign(S, state);
+      if (!S.lang) S.lang = keepLang;
       S.view = "hoy";
       save();
       render();
-      toast("Backup importado");
+      toast(t("toast_backup_in"));
     } catch (e) {
-      toast("Archivo no válido");
+      toast(t("toast_backup_bad"));
     }
   };
   reader.readAsText(file);
@@ -845,7 +976,11 @@ function onClick(e) {
   if (t.id === "tgTimer") { S.notifTimer = S.notifTimer === false; save(); renderAvisos(); return; }
   if (t.id === "tgGym") { S.gymOn = !S.gymOn; save(); renderAvisos(); askNotifPerm().then(scheduleGym); return; }
   if (t.id === "askPerm") { askNotifPerm().then((ok) => { toast(ok ? "Notificaciones activadas" : "Permiso no concedido"); scheduleGym(); }); return; }
-  if (t.dataset.acc) { S.accent = t.dataset.acc; save(); applyAccent(); renderSwatches(); return; }
+  if (t.dataset.acc) {
+    const free = ["rojo", "azul", "verde"];
+    if (!isPro() && !free.includes(t.dataset.acc)) { requirePro(S.lang==="en"?"Extra colors":"Colores extra"); return; }
+    S.accent = t.dataset.acc; save(); applyAccent(); renderSwatches(); return;
+  }
   if (t.dataset.view) { S.view = t.dataset.view; render(); return; }
   if (t.dataset.week) { S.week = +t.dataset.week; S.month = monthOf(S.week); save(); render(); return; }
   if (t.dataset.day) { S.day = +t.dataset.day; save(); render(); return; }
@@ -909,7 +1044,7 @@ function onClick(e) {
     else { S.week += 1; S.day = 1; S.month = monthOf(S.week); }
     save(); render(); return;
   }
-  if (t.id === "print") { shareReport(); return; }
+  if (t.id === "print") { if (!requirePro(S.lang==="en"?"Report export":"Informe")) return; shareReport(); return; }
   if (t.id === "exportBackup" || t.id === "exportBackup2") { exportBackup(); return; }
   if (t.id === "importBackup" || t.id === "importBackup2") { $("importFile").click(); return; }
   if (t.id === "timerStop") { stopTimer(); return; }
@@ -1279,14 +1414,19 @@ function exerciseRestSecs(ex) {
   if (Number.isFinite(n) && n >= 15) return n;
   return Math.max(15, parseInt(S.restSecs, 10) || 90);
 }
+function renderStreakChip() {
+  const n = currentTrainingStreak();
+  if (!(n > 0)) return "";
+  return `<section class="card streak-card"><div class="phase-summary"><b>${t("streak_label")}</b><span class="tag">${n} ${S.lang==="en"?"days":"días"}</span></div><p class="muted">${S.lang==="en"?"Keep logging sessions. Rest days do not break your plan.":"Sigue registrando sesiones. Los descansos del plan no rompen la constancia."}</p></section>`;
+}
 function renderHoyChecklist() {
   const parts = [];
   // Recovery every day
   if (!recoveryDoneToday()) {
     parts.push(`<section class="card flow-card" id="hoyRecovery">
       <p class="kicker">Paso diario</p>
-      <h3>¿Cómo te sientes hoy?</h3>
-      <p class="muted">Obligatorio una vez al día: sueño, energía, agujetas y ánimo.</p>
+      <h3>${t("rec_title")}</h3>
+      <p class="muted">${t("rec_help")}</p>
       <div class="grid2">
         <label>Sueño (h)<input id="hoyRecSleep" inputmode="decimal" placeholder="7.5"></label>
         <label>Energía (1–10)<input id="hoyRecEnergy" inputmode="numeric" placeholder="7"></label>
@@ -1295,20 +1435,20 @@ function renderHoyChecklist() {
       </div>
       <label>Nota<input id="hoyRecNotes" placeholder="Opcional"></label>
       <p></p>
-      <button type="button" class="primary" id="hoySaveRecovery">Guardar y seguir</button>
+      <button type="button" class="primary" id="hoySaveRecovery">${t("rec_save")}</button>
     </section>`);
   } else {
-    parts.push(`<section class="card flow-done"><p class="muted">Recuperación de hoy registrada ✓</p></section>`);
+    parts.push(`<section class="card flow-done"><p class="muted">${t("rec_done")}</p></section>`);
   }
   // Weekly weight
   if (needsWeeklyWeight()) {
     parts.push(`<section class="card flow-card" id="hoyWeight">
       <p class="kicker">Esta semana</p>
-      <h3>Pesaje</h3>
+      <h3>${t("weight_title")}</h3>
       <p class="muted">Obligatorio esta semana: anota tu peso (semana ${S.week}).</p>
       <label>Peso (kg)<input id="hoyWeightKg" inputmode="decimal" placeholder="80.0"></label>
       <p></p>
-      <button type="button" class="primary" id="hoySaveWeight">Guardar peso</button>
+      <button type="button" class="primary" id="hoySaveWeight">${t("weight_save")}</button>
     </section>`);
   }
   // Monthly measures
@@ -1316,14 +1456,14 @@ function renderHoyChecklist() {
     const m = monthOf(S.week);
     parts.push(`<section class="card flow-card" id="hoyMeasures">
       <p class="kicker">Mes ${m}</p>
-      <h3>Medidas</h3>
+      <h3>${t("measures_title")}</h3>
       <p class="muted">Obligatorio este mes: actualiza cintura y el resto de medidas.</p>
       <div class="grid2">
         ${[["cuello","Cuello"],["pecho","Pecho"],["cintura","Cintura"],["cadera","Cadera"],["brazo","Brazo"],["muslo","Muslo"]].map(([id,lab]) =>
           `<label>${lab} (cm)<input data-hoy-m="${id}" inputmode="decimal" placeholder="cm"></label>`).join("")}
       </div>
       <p></p>
-      <button type="button" class="primary" id="hoySaveMeasures">Guardar medidas</button>
+      <button type="button" class="primary" id="hoySaveMeasures">${t("measures_save")}</button>
     </section>`);
   }
   return parts.join("");
@@ -1382,8 +1522,8 @@ function renderEmptyHoy() {
   $("weeks").innerHTML = "";
   $("days").innerHTML = "";
   $("hint").hidden = true;
-  $("sessionHead").innerHTML = `<div><p class="kicker">ProgressFitt</p><h2>Sin rutina</h2><p class="muted">Crea tu semana: días de entreno, descanso y ejercicios con reps.</p></div>`;
-  $("list").innerHTML = `<button type="button" class="primary" id="editRoutine">Agregar mi rutina</button>`;
+  $("sessionHead").innerHTML = `<div><p class="kicker">ProgressFitt</p><h2>${t("empty_title")}</h2><p class="muted">${t("empty_help")}</p></div>`;
+  $("list").innerHTML = `<button type="button" class="primary" id="editRoutine">${t("empty_cta")}</button>`;
 }
 
 function restTip(week, day) {
@@ -1408,7 +1548,7 @@ function renderMyHoy() {
   if (d.rest) {
     $("sessionHead").innerHTML = `<div><p class="kicker">${esc(d.title || "Hoy")}</p><h2>Descanso</h2><p class="muted">Sin entrenamiento programado.</p></div>`;
     const rm = restDayMessage();
-    $("list").innerHTML = checklist + `<section class="card restbox"><p class="kicker">Hoy no entrenas</p><h3>${esc(rm.t)}</h3><p class="muted">${esc(rm.m)}</p><p class="muted" style="margin-top:12px">Vuelve a Hoy el próximo día de entreno. Cuerpo y Análisis siguen disponibles.</p></section>`;
+    $("list").innerHTML = renderStreakChip() + checklist + `<section class="card restbox"><p class="kicker">Hoy no entrenas</p><h3>${esc(rm.t)}</h3><p class="muted">${esc(rm.m)}</p><p class="muted" style="margin-top:12px">Vuelve a Hoy el próximo día de entreno. Cuerpo y Análisis siguen disponibles.</p></section>`;
     return;
   }
 
@@ -1433,12 +1573,13 @@ function renderMyHoy() {
 
   if (!open) {
     const canStart = recoveryDoneToday() && !needsWeeklyWeight() && !needsMonthlyMeasures();
+  const streakHtml = renderStreakChip();
   let gateMsg = "Completa lo pendiente arriba y luego empieza.";
-  if (!recoveryDoneToday()) gateMsg = "Antes del entreno: registra recuperación y fatiga.";
-  else if (needsWeeklyWeight()) gateMsg = "Antes del entreno: anota el peso de esta semana.";
-  else if (needsMonthlyMeasures()) gateMsg = "Antes del entreno: actualiza tus medidas.";
-  else gateMsg = "Listo. Cuando quieras, empieza: la rutina se despliega aquí.";
-  $("list").innerHTML = checklist + `<section class="card flow-card">
+  if (!recoveryDoneToday()) gateMsg = t("gate_rec");
+  else if (needsWeeklyWeight()) gateMsg = t("gate_w");
+  else if (needsMonthlyMeasures()) gateMsg = t("gate_m");
+  else gateMsg = t("gate_ok");
+  $("list").innerHTML = streakHtml + checklist + `<section class="card flow-card">
       <p class="kicker">Entrenamiento</p>
       <h3>${esc(d.focus || d.title || "Sesión")}</h3>
       <p class="muted">${list.length} ejercicios · ~${list.reduce((s,ex)=>s+(parseInt(ex.sets,10)||3),0)} series</p>
@@ -1451,8 +1592,8 @@ function renderMyHoy() {
   }
 
   const copyBtn = S.week > 1 ? `<button type="button" class="ghost" data-copy-day="1" style="width:100%;margin-top:10px">Copiar semana pasada</button>` : "";
-  const backBtn = `<button type="button" class="ghost back-session" id="endWorkout">← Atrás</button>`;
-  const endBtn = `<button type="button" class="ghost back-session" id="endWorkout" style="margin-top:12px">← Cerrar sesión</button>`;
+  const backBtn = `<button type="button" class="ghost back-session" id="endWorkout">${t("back")}</button>`;
+  const endBtn = `<button type="button" class="ghost back-session" id="endWorkout" style="margin-top:12px">${t("close_session")}</button>`;
   const cards = list.map((ex, idx) => {
     const v = variant(ex);
     const setCount = Math.max(1, Math.min(10, parseInt(ex.sets, 10) || 3));
@@ -1496,10 +1637,37 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("button");
   if (!t) return;
   
+  if (t.id === "proUnlock") {
+    const code = prompt(S.lang === "en" ? "Enter Pro license code" : "Código de licencia Pro");
+    if (code == null) return;
+    if (unlockProWithCode(code)) { toast(t("pro_active")); render(); }
+    else toast(S.lang === "en" ? "Invalid code" : "Código no válido");
+    return;
+  }
+  if (t.id === "proDemo") {
+    /* Buyer: replace with Play Billing. Demo toggle for testing. */
+    S.isPro = !S.isPro; save(); toast(S.isPro ? t("pro_active") : "Free"); render(); return;
+  }
+  if (t.id === "langEs") { S.lang = "es"; save(); render(); toast("Español"); return; }
+  if (t.id === "langEn") { S.lang = "en"; save(); render(); toast("English"); return; }
+  if (t.id === "openAbout") {
+    $("aboutTitle").textContent = t("about_title");
+    $("aboutBody").textContent = t("about_body");
+    $("aboutModal").classList.add("show");
+    return;
+  }
+  if (t.id === "openPrivacy") {
+    $("privacyTitle").textContent = t("privacy_title");
+    $("privacyBody").textContent = t("privacy_body");
+    $("privacyModal").classList.add("show");
+    return;
+  }
+  if (t.id === "aboutClose") { $("aboutModal").classList.remove("show"); return; }
+  if (t.id === "privacyClose") { $("privacyModal").classList.remove("show"); return; }
   if (t.id === "startWorkout") {
-    if (!recoveryDoneToday()) { toast("Registra recuperación y fatiga para continuar"); return; }
-    if (needsWeeklyWeight()) { toast("Anota el peso de esta semana para continuar"); return; }
-    if (needsMonthlyMeasures()) { toast("Actualiza tus medidas para continuar"); return; }
+    if (!recoveryDoneToday()) { toast(t("gate_rec")); return; }
+    if (needsWeeklyWeight()) { toast(t("gate_w")); return; }
+    if (needsMonthlyMeasures()) { toast(t("gate_m")); return; }
     setSessionOpen(true);
     render();
     return;

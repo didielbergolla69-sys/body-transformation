@@ -541,6 +541,11 @@ nav .pill button.on{
   background:#000 radial-gradient(circle at 85% 90%,var(--glow),#000 58%) !important;
 }
 
+
+.sw.locked{opacity:.35;position:relative}
+.sw.locked::after{content:"Pro";position:absolute;bottom:-2px;right:-2px;font-size:8px;font-weight:800;background:var(--acc);color:#fff;padding:1px 4px;border-radius:6px}
+.streak-card{border-color:color-mix(in srgb,var(--acc) 35%,transparent)!important}
+#proCard code{font-size:11px;color:var(--acc-t)}
 </style>
 </head>
 <body>
@@ -683,15 +688,61 @@ nav .pill button.on{
     <button type="button" class="ghost" id="importBackup2" style="width:100%">Importar backup</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </section>
+  
+  <section class="card" id="proCard">
+    <h3 data-i18n="pro_title">ProgressFitt Pro</h3>
+    <p class="muted" data-i18n="pro_help">El cuaderno básico es gratis. Pro añade extras para quien quiera más.</p>
+    <p class="muted" data-i18n="pro_features">Pro incluye: más colores, informe avanzado, insights extra y sin avisos de backup.</p>
+    <p></p>
+    <button type="button" class="heat" id="proUnlock" style="width:100%" data-i18n="pro_cta">Activar con código</button>
+    <p></p>
+    <button type="button" class="ghost" id="proDemo" style="width:100%">Toggle Pro (demo / testing)</button>
+    <p class="muted" style="margin-top:8px;font-size:12px">Buyer: wire Google Play Billing to set <code>S.isPro = true</code> instead of the demo toggle.</p>
+  </section>
+
+  <section class="card">
+    <h3 data-i18n="lang_title">Idioma / Language</h3>
+    <p class="muted" data-i18n="lang_help">Elige el idioma de la interfaz.</p>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="ghost" id="langEs">Español</button>
+      <button type="button" class="ghost" id="langEn">English</button>
+    </div>
+  </section>
   <section class="card">
     <h3>ProgressFitt</h3>
-    <p class="muted">ProgressFitt funciona sin cuenta ni anuncios. Tus entrenamientos, medidas y fotos se guardan localmente en este teléfono.</p>
+    <p class="muted" id="aboutBlurb">ProgressFitt funciona sin cuenta ni anuncios. Tus datos se guardan en este teléfono.</p>
+    <p></p>
+    <button type="button" class="ghost" id="openAbout" style="width:100%" data-i18n="about_btn">Acerca de</button>
+    <p></p>
+    <button type="button" class="ghost" id="openPrivacy" style="width:100%" data-i18n="privacy_btn">Privacidad</button>
   </section>
 </section>
 </main>
 
 <div id="timerBar"><span id="timerText">0:90</span><button type="button" id="timerStop">Parar</button></div>
 <div class="toast" id="toast"></div>
+
+<div class="modal" id="aboutModal">
+  <div class="box">
+    <p class="kicker">ProgressFitt</p>
+    <h3 id="aboutTitle">Acerca de</h3>
+    <p class="muted" id="aboutBody"></p>
+    <div class="actions">
+      <button type="button" class="primary" id="aboutClose" style="grid-column:1/-1">OK</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="privacyModal">
+  <div class="box">
+    <p class="kicker">ProgressFitt</p>
+    <h3 id="privacyTitle">Privacidad</h3>
+    <div class="muted" id="privacyBody" style="max-height:50vh;overflow:auto;font-size:13px;line-height:1.5"></div>
+    <div class="actions">
+      <button type="button" class="primary" id="privacyClose" style="grid-column:1/-1">OK</button>
+    </div>
+  </div>
+</div>
+
 
 <div class="modal" id="exModal">
   <div class="box">
@@ -714,10 +765,10 @@ nav .pill button.on{
 
 <nav>
   <div class="pill">
-  <button type="button" data-view="hoy" class="on">Hoy</button>
-  <button type="button" data-view="cuerpo">Cuerpo</button>
-  <button type="button" data-view="rendimiento">Análisis</button>
-  <button type="button" data-view="mas">Más</button>
+  <button type="button" data-view="hoy" class="on" data-i18n="nav_hoy">Hoy</button>
+  <button type="button" data-view="cuerpo" data-i18n="nav_cuerpo">Cuerpo</button>
+  <button type="button" data-view="rendimiento" data-i18n="nav_analisis">Análisis</button>
+  <button type="button" data-view="mas" data-i18n="nav_mas">Más</button>
   </div>
 </nav>
 <div class="modal" id="remindModal">

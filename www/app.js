@@ -183,7 +183,9 @@ const I18N = {
 
 /** Freemium: core logging is free. Pro unlocks extras. Buyer can wire Play Billing to set S.isPro = true. */
 const PRO_LICENSE_CODES = ["PROGRESSFITT-PRO", "PF-PRO-2026"]; // change or extend after sale
-function isPro() { return !!(S && S.isPro); }
+const PRO_ADMIN_NAME = "admin7673"; // probar opciones Pro: poner este nombre
+function isAdminName(n) { return String(n || "").trim().toLowerCase() === PRO_ADMIN_NAME; }
+function isPro() { return !!(S && (S.isPro || isAdminName(S.name))); }
 function requirePro(featureLabel) {
   if (isPro()) return true;
   const msg = S.lang === "en"
@@ -210,6 +212,7 @@ function t(key) {
   const lang = (S && S.lang) === "en" ? "en" : "es";
   return (I18N[lang] && I18N[lang][key]) || (I18N.es[key]) || key;
 }
+const T = t; // alias: dentro de handlers 't' es el botón pulsado
 function applyStaticI18n() {
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const k = el.getAttribute("data-i18n");
@@ -1125,7 +1128,12 @@ function onInput(e) {
     save(); return;
   }
   if (el.id === "gymTime") { S.gymTime = el.value || "18:00"; save(); scheduleGym(); return; }
-  if (el.id === "pdfName") { S.name = el.value; save(); $("who").textContent = S.name || "ProgressFitt"; return; }
+  if (el.id === "pdfName") {
+    const was = isPro();
+    S.name = el.value; save(); $("who").textContent = S.name || "ProgressFitt";
+    if (was !== isPro()) { toast(isPro() ? t("pro_active") : "Free"); render(); }
+    return;
+  }
   if (el.id === "pdfDate") { S.startDate = el.value; save(); return; }
   if (el.id === "restSecs") { S.restSecs = Math.max(15, parseInt(el.value, 10) || 90); save(); return; }
   if (el.id === "comparePose") { renderCompare(); return; }
@@ -1640,13 +1648,13 @@ document.addEventListener("click", (e) => {
   if (t.id === "proUnlock") {
     const code = prompt(S.lang === "en" ? "Enter Pro license code" : "Código de licencia Pro");
     if (code == null) return;
-    if (unlockProWithCode(code)) { toast(t("pro_active")); render(); }
+    if (unlockProWithCode(code)) { toast(T("pro_active")); render(); }
     else toast(S.lang === "en" ? "Invalid code" : "Código no válido");
     return;
   }
   if (t.id === "proDemo") {
     /* Buyer: replace with Play Billing. Demo toggle for testing. */
-    S.isPro = !S.isPro; save(); toast(S.isPro ? t("pro_active") : "Free"); render(); return;
+    S.isPro = !S.isPro; save(); toast(isPro() ? T("pro_active") : "Free"); render(); return;
   }
   if (t.id === "langEs") { S.lang = "es"; save(); render(); toast("Español"); return; }
   if (t.id === "langEn") { S.lang = "en"; save(); render(); toast("English"); return; }

@@ -41,7 +41,22 @@ jobs:
                 android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml \
                 android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
       - run: npx cap sync android
+      - name: Set versionName
+        run: |
+          GRADLE=android/app/build.gradle
+          if [ -f "$GRADLE" ]; then
+            sed -i 's/versionName.*/versionName "3.1.0"/' "$GRADLE" || true
+            sed -i 's/versionCode.*/versionCode 31/' "$GRADLE" || true
+          fi
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Try release APK (unsigned if no keystore)
+        run: |
+          cd android && ./gradlew assembleRelease || echo "release skipped"
+          mkdir -p /tmp/apks
+          cp app/build/outputs/apk/debug/*.apk /tmp/apks/ 2>/dev/null || true
+          cp app/build/outputs/apk/release/*.apk /tmp/apks/ 2>/dev/null || true
+          ls -la /tmp/apks || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: BodyTransformation-APK

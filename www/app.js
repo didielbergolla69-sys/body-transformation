@@ -105,7 +105,7 @@ const SETS = {
 
 const KEY = "progressfitt-v1";
 
-const APP_VERSION = "3.1.0";
+const APP_VERSION = "3.2.0";
 const I18N = {
   es: {
     nav_hoy: "Hoy", nav_cuerpo: "Cuerpo", nav_analisis: "Análisis", nav_mas: "Más",
@@ -139,7 +139,7 @@ const I18N = {
     pro_help: "El cuaderno básico es gratis. Pro añade extras para quien quiera más.",
     pro_active: "Pro activo en este teléfono",
     pro_cta: "Activar con código",
-    pro_features: "Pro incluye: más colores, informe avanzado, insights extra y sin avisos de backup.",
+    pro_features: "Pro incluye: más colores y temas, plantillas y rutinas múltiples, récords y gráficas avanzadas, objetivos, comparador de fotos, notas, temporizador con sonido, backup automático y exportar CSV/PDF.",
     streak_label: "Racha",
     store_ready: "Listo para personalizar y publicar",
   },
@@ -175,7 +175,7 @@ const I18N = {
     pro_help: "Core logging is free. Pro adds extras when you want more.",
     pro_active: "Pro active on this device",
     pro_cta: "Unlock with code",
-    pro_features: "Pro includes: extra colors, advanced report, extra insights, fewer backup nags.",
+    pro_features: "Pro includes: extra colors & themes, templates & multiple routines, records & advanced charts, goals, photo slider, notes, sound timer, auto backup and CSV/PDF export.",
     streak_label: "Streak",
     store_ready: "Ready to brand and publish",
   }
@@ -782,7 +782,7 @@ function renderPerformance() {
   const trainedDays=sessions.length;
   const streak = currentTrainingStreak();
   const flameSize = streak > 100 ? 58 : streak >= 50 ? 44 : streak >= 10 ? 34 : 24;
-  $("streakPanel").innerHTML = `<div class="streak-flame" style="font-size:${flameSize}px" aria-hidden="true">🔥</div><div><b>${streak} ${streak === 1 ? "sesión" : "sesiones"}</b><span>Racha de constancia · descansos programados no la rompen</span></div>`;
+  $("streakPanel").innerHTML = `<div class="streak-flame" style="font-size:${flameSize}px" aria-hidden="true">${window.proFlame ? proFlame() : "🔥"}</div><div><b>${streak} ${streak === 1 ? "sesión" : "sesiones"}</b><span>Racha de constancia · descansos programados no la rompen</span></div>`;
   $("statTiles").innerHTML=`<div class="stat-tile"><b>${trainedDays}</b><span>Sesiones completadas</span></div><div class="stat-tile"><b>${totalSets}</b><span>Series registradas</span></div><div class="stat-tile"><b>${thisWeek.length}</b><span>Series en semana ${currentWeek}</span></div><div class="stat-tile"><b>${best?Math.round(best):"—"}</b><span>1RM estimado más alto (kg)</span></div>`;
   const today=new Date(); today.setHours(0,0,0,0); const days=[];
   for(let i=27;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push(d);}
@@ -849,11 +849,13 @@ function tickTimer() {
   const m = Math.floor(timerLeft / 60);
   const s = String(timerLeft % 60).padStart(2, "0");
   $("timerText").textContent = `${m}:${s}`;
+  if (window.proTimerTick) { try { proTimerTick(timerLeft); } catch (_) {} }
   if (timerLeft <= 0) {
     clearInterval(timerId);
     timerId = null;
     $("timerBar").classList.remove("show");
     try { navigator.vibrate?.(200); } catch (e) {}
+    if (window.proTimerDone) { try { proTimerDone(); } catch (_) {} }
     toast("Descanso listo");
     return;
   }

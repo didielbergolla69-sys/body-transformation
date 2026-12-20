@@ -1,0 +1,12 @@
+ProgressFitt 3.0.0 — transfer package
+====================================
+Included:
+- Full source (www/, Capacitor config, GitHub Actions workflow)
+- Offline Android workout tracker
+- ES / EN interface
+- About + Privacy screens
+- JSON backup export/import
+- No login, no ads
+
+Build APK: push to main or run workflow "Build APK".
+App id: com.progressfitt.app

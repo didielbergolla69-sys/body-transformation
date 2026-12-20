@@ -1,41 +1,44 @@
-# ProgressFitt 2.2.0
+# ProgressFitt 3.0.0
 
-Aplicación fitness offline basada en HTML, CSS, JavaScript y Capacitor 6.
+Offline Android workout tracker built with **Capacitor 6** + plain HTML/CSS/JS.
 
-## Funciones
-- Rutina personalizable con semanas ilimitadas.
-- Registro de cargas, repeticiones, series y RPE (1–10; 10 = fallo).
-- Hasta tres alternativas por ejercicio.
-- Sugerencias de progresión por ejercicio basadas en repeticiones, carga y RPE.
-- Análisis de mejoras entre sesiones, volumen semanal y tendencia de fuerza estimada.
-- Récords personales e historial dinámico basado en la rutina del usuario.
-- Racha de constancia con indicador de fuego progresivo.
-- Seguimiento corporal con peso, medidas, fotografías y comparación visual.
-- Registro de recuperación y fatiga integrado en la sección Cuerpo.
-- Fase actual del programa visible directamente en Hoy.
-- Ajustes visuales y notificaciones configurables.
-- Exportación e importación de copia de seguridad local, con validación y recuperación desde la última copia local válida.
-- Aviso periódico para exportar un backup y guardado local verificado.
+## What it does
+- Custom weekly routine (train / rest days, exercises, per-exercise rest)
+- Log sets: kg, reps, RPE
+- Daily recovery check-in, weekly body weight, monthly measurements
+- Progress photos and comparison
+- Soft load *options* from your history (helper, not a coach)
+- JSON backup export/import
+- Dark glass UI with accent colors
+- Spanish / English UI
+- **No login, no ads, no cloud** — data stays on the device
 
-## Versión 2.1.0
-- Añadidos análisis de rendimiento, gráficos de volumen y fuerza estimada.
-- Mejoradas las recomendaciones de progresión con el RPE registrado.
-- Mejorada la protección frente a errores de almacenamiento e importaciones inválidas.
-- Refinados estados de foco, transiciones y accesibilidad, respetando movimiento reducido.
+## Requirements
+- Node 20+
+- JDK 17 (for Android build)
+- Android Studio or CI (GitHub Actions workflow included)
 
-## Organización de la aplicación
-- **Hoy:** rutina del día, semanas, estado de la sesión y fase actual del programa.
-- **Cuerpo:** peso, medidas, recuperación, fotografías y comparación.
-- **Análisis:** racha, calendario, tendencias, volumen, récords e historial de ejercicios.
-- **Más:** edición de rutina, apariencia, notificaciones, informes y copias de seguridad.
-
-## Desarrollo
+## Setup
 ```bash
 npm install
 npx cap add android
 npx cap sync android
 ```
 
-Para compilar el APK de depuración, abre **Actions → Build APK** en GitHub.
+Debug APK (local):
+```bash
+cd android && ./gradlew assembleDebug
+```
 
-**Privacidad:** la aplicación guarda los registros localmente en el dispositivo. No incorpora cuentas ni sincronización en la nube. Exporta copias de seguridad periódicamente.
+Or push to `main` and download the artifact from **Actions → Build APK**.
+
+## Project layout
+- `www/` — app UI and logic (`index.html`, `app.js`)
+- `capacitor.config.json` — app id `com.progressfitt.app`
+- `.github/workflows/build-apk.yml` — CI APK build + launcher icons
+
+## Privacy
+All training logs, body data and photos are stored **locally** (localStorage / device). Nothing is uploaded by the app. See in-app **Privacy**.
+
+## Version
+3.0.0 — sale-ready packaging: About, Privacy, i18n ES/EN, hardened backup.
